@@ -127,9 +127,12 @@ const ADMIN_AUDIT_KEY = "kroma-admin-audit-v1";
 const THEME_KEY = "kroma-theme-v1";
 const DENSITY_KEY = "kroma-density-v1";
 
+const SEED_TESTS_FLAG = "kroma-seed-tests-v1";
+
 /**
- * Migração: quadros salvos antes dos casos de teste recebem os exemplos do
- * TSK-104 (e os bugs gerados pelas falhas), sem mexer em nada que já exista.
+ * Migração (roda uma vez): quadros salvos antes dos casos de teste recebem os
+ * exemplos do TSK-104 e os bugs gerados pelas falhas. Mantém os casos que a
+ * pessoa já criou e não sobrescreve nenhuma demanda existente.
  */
 function withSeedTestCases(
   map: Record<string, Task[]>,
@@ -137,18 +140,95 @@ function withSeedTestCases(
   const projectId = "core-platform-api";
   const list = map[projectId];
   if (!list || list === PROJECT_SEED_TASKS[projectId]) return map;
-  const target = list.find((t) => t.id === "tsk-104");
-  if (!target || target.testCases !== undefined) return map;
-  const bugs = SEED_TEST_BUGS.filter(
-    (bug) => !list.some((t) => t.id === bug.id || t.code === bug.code),
+  try {
+    if (window.localStorage.getItem(SEED_TESTS_FLAG)) return map;
+  } catch {
+    // segue sem a marca
+  }
+  const target = list.find((t) => t.id === "tsk-104" || t.code === "TSK-104");
+  if (!target) return map;
+  const existingCases = target.testCases ?? [];
+  if (existingCases.some((tc) => tc.id.startsWith("tc-104-"))) return map;
+
+  // Bugs de exemplo: pula se o id já existe; se o código estiver em uso, usa o próximo livre.
+  const usedCodes = new Set(list.map((t) => t.code));
+  const usedNumbers = list
+    .map((t) => Number.parseInt(t.code.split("-").pop() ?? "", 10))
+    .filter((n) => !Number.isNaN(n));
+  let nextNumber = Math.max(0, ...usedNumbers) + 1;
+  const bugs = SEED_TEST_BUGS.filter((bug) => !list.some((t) => t.id === bug.id)).map(
+    (bug) => {
+      let code = bug.code;
+      if (usedCodes.has(code)) {
+        const prefix = bug.code.split("-")[0];
+        do {
+          code = `${prefix}-${String(nextNumber++).padStart(3, "0")}`;
+        } while (usedCodes.has(code));
+      }
+      usedCodes.add(code);
+      return code === bug.code ? bug : { ...bug, code };
+    },
   );
+  const renamed = new Map(bugs.map((b) => [b.id, b.code]));
+
+  // Casos de exemplo: códigos CT-<número da demanda>-N sem repetir os que a pessoa já criou.
+  const taskNumber = target.code.split("-").pop() ?? "104";
+  const usedCaseNumbers = new Set(
+    existingCases.map((tc) => Number.parseInt(tc.code.split("-").pop() ?? "", 10)),
+  );
+  let caseNumber = 1;
+  const seedCases = SEED_TEST_CASES_TSK104.map((tc) => {
+    while (usedCaseNumbers.has(caseNumber)) caseNumber += 1;
+    usedCaseNumbers.add(caseNumber);
+    return { ...tc, code: `CT-${taskNumber}-${caseNumber++}` };
+  });
+  // O selo "Bug de … · falha em CT-…" acompanha o código final de cada caso.
+  const caseCodeByBug = new Map<string, string>();
+  for (const tc of seedCases) {
+    for (const ex of tc.executions) {
+      if (ex.bugTaskId) caseCodeByBug.set(ex.bugTaskId, tc.code);
+    }
+  }
+  const linkedBugs = bugs.map((bug) =>
+    bug.foundIn && caseCodeByBug.has(bug.id)
+      ? {
+          ...bug,
+          foundIn: {
+            ...bug.foundIn,
+            taskCode: target.code,
+            caseCode: caseCodeByBug.get(bug.id) as string,
+          },
+        }
+      : bug,
+  );
+
+  try {
+    window.localStorage.setItem(SEED_TESTS_FLAG, "1");
+  } catch {
+    // sem armazenamento: os exemplos só valem nesta sessão
+  }
   return {
     ...map,
     [projectId]: [
       ...list.map((t) =>
-        t.id === "tsk-104" ? { ...t, testCases: SEED_TEST_CASES_TSK104 } : t,
+        t.id === target.id
+          ? {
+              ...t,
+              testCases: [...seedCases, ...existingCases],
+              blocked:
+                t.blocked ??
+                (renamed.has("tsk-109")
+                  ? {
+                      reasonType: "dependency" as const,
+                      blockingTaskId: "tsk-109",
+                      note: `Aguardando correção de ${renamed.get("tsk-109")}`,
+                      blockedAt: "13 de dez · 09:40",
+                    }
+                  : undefined),
+            }
+          : t,
       ),
-      ...bugs,
+      ...linkedBugs,
     ],
   };
 }
@@ -166,10 +246,10 @@ function loadInitialProjectTasks(): Record<string, Task[]> {
     if (legacy) {
       const parsedLegacy = JSON.parse(legacy) as Task[];
       if (Array.isArray(parsedLegacy)) {
-        return {
+        return withSeedTestCases({
           ...PROJECT_SEED_TASKS,
           "core-platform-api": parsedLegacy,
-        };
+        });
       }
     }
   } catch {
