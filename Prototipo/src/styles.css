@@ -31,6 +31,8 @@
   --accent-text: #a78bfa;
   --accent-soft-bg: rgba(124, 58, 237, 0.14);
   --accent-soft-border: rgba(139, 92, 246, 0.28);
+  --card-hover-ring: #5b67e0;
+  --card-hover-glow: rgba(91, 103, 224, 0.28);
 
   --pr-open-bg: rgba(217, 119, 6, 0.13);
   --pr-open-border: rgba(245, 158, 11, 0.28);
@@ -77,6 +79,8 @@
   --accent-text: #6d28d9;
   --accent-soft-bg: rgba(124, 58, 237, 0.09);
   --accent-soft-border: rgba(124, 58, 237, 0.24);
+  --card-hover-ring: #4f5bd5;
+  --card-hover-glow: rgba(79, 91, 213, 0.2);
 
   --pr-open-bg: rgba(217, 119, 6, 0.1);
   --pr-open-border: rgba(217, 119, 6, 0.28);
@@ -1603,14 +1607,21 @@ p {
   user-select: none;
   transition:
     border-color 130ms ease,
+    box-shadow 130ms ease,
     background 130ms ease,
     transform 120ms ease,
     opacity 120ms ease;
 }
 
-.task-card:hover {
+/* Contorno azul ao passar o mouse (ou focar pelo teclado) no card */
+.task-card:hover,
+.task-card:focus-visible {
   background: var(--bg-card-hover);
-  border-color: var(--border-strong);
+  border-color: var(--card-hover-ring);
+  box-shadow:
+    var(--shadow-card),
+    0 0 0 1px var(--card-hover-glow);
+  outline: none;
 }
 
 .task-card-dragging {
@@ -6514,6 +6525,12 @@ p {
 
 .task-card-blocked {
   border-left: 3px solid #ef4444;
+}
+
+/* No hover, o card bloqueado mantém a faixa vermelha à esquerda */
+.task-card-blocked:hover,
+.task-card-blocked:focus-visible {
+  border-left-color: #ef4444;
 }
 
 .task-blocked-pill {
