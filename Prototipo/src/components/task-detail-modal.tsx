@@ -42,6 +42,8 @@ import {
 import { PrioritySignal, TaskTypeBadgeIcon } from "./task-card";
 import { UserAvatar } from "./user-avatar";
 import { CreatePrModal, type CreatePrPayload } from "./create-pr-modal";
+import { TestCasesSection, type BugDraft } from "./test-cases-section";
+import { checkTestGate } from "../utils/testing";
 
 const COMMENT_EDIT_WINDOW_MS = 15 * 60 * 1000;
 
@@ -69,6 +71,10 @@ interface TaskDetailModalProps {
   onToggleChildDone?: (childTaskId: string) => void;
   onChangeChildColumn?: (childTaskId: string, columnId: ColumnId) => void;
   onChangeChildAssignee?: (childTaskId: string, assigneeId: string) => void;
+  onCreateBugFromTest?: (
+    origin: Task,
+    draft: BugDraft,
+  ) => { id: string; code: string } | null;
 }
 
 function formatNowLabel() {
@@ -102,6 +108,7 @@ export function TaskDetailModal({
   onToggleChildDone,
   onChangeChildColumn,
   onChangeChildAssignee,
+  onCreateBugFromTest,
 }: TaskDetailModalProps) {
   const [newCheckLabel, setNewCheckLabel] = useState("");
   const [subtasksOpen, setSubtasksOpen] = useState(true);
@@ -224,7 +231,9 @@ export function TaskDetailModal({
       refinementConfig,
       childTasks.length,
     );
-    return gate.allowed ? rule.targetColumn : fallback;
+    if (!gate.allowed) return fallback;
+    const testGate = checkTestGate(task, rule.targetColumn, columns, allTasks);
+    return testGate.allowed ? rule.targetColumn : fallback;
   }
 
   function setChecklistDone(itemId: string, done: boolean) {
@@ -936,6 +945,21 @@ export function TaskDetailModal({
               </section>
             )}
 
+            {/* Casos de teste (QA) */}
+            {!task.parentId && (
+              <TestCasesSection
+                task={task}
+                allTasks={allTasks}
+                columns={columns}
+                assignees={assignees}
+                priorities={priorities}
+                currentUser={currentUser}
+                onUpdate={onUpdate}
+                onSelectTask={onSelectTask}
+                onCreateBugFromTest={onCreateBugFromTest}
+              />
+            )}
+
             {/* Activity Section (Comments & History) */}
             <section className="jira-section activity-section">
               <div className="jira-activity-head">
@@ -1144,6 +1168,7 @@ export function TaskDetailModal({
                     childTasks.length,
                   );
                   if (!gate.allowed) return;
+                  if (!checkTestGate(task, nextCol, columns, allTasks).allowed) return;
                   const fromTitle =
                     columns.find((c) => c.id === task.columnId)?.title ??
                     task.columnId;
@@ -1162,13 +1187,18 @@ export function TaskDetailModal({
                 {columns.map((col) => {
                   const optionBlocked =
                     isLockedInBacklog && col.id !== firstColId;
+                  const testsBlocked = !checkTestGate(task, col.id, columns, allTasks).allowed;
                   return (
                     <option
                       key={col.id}
                       value={col.id}
-                      disabled={optionBlocked}
+                      disabled={optionBlocked || testsBlocked}
                     >
-                      {optionBlocked ? `${col.title} (refinar)` : col.title}
+                      {optionBlocked
+                        ? `${col.title} (refinar)`
+                        : testsBlocked
+                          ? `${col.title} (testes pendentes)`
+                          : col.title}
                     </option>
                   );
                 })}

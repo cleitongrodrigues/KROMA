@@ -139,6 +139,10 @@ export interface Task {
   checklist: ChecklistItem[];
   comments?: TaskComment[];
   activities?: TaskActivity[];
+  /** Casos de teste escritos pelo QA (executados na raia de teste). */
+  testCases?: TestCase[];
+  /** Preenchido quando a demanda é um bug criado a partir de uma falha de teste. */
+  foundIn?: BugOrigin;
 }
 
 export interface ColumnDef {
@@ -250,4 +254,65 @@ export interface SaasPlanDef {
   maxUsers: number | null; // null = ilimitado
   maxProjects: number | null;
   githubAppIncluded: boolean;
+}
+
+/* ---------- Casos de teste (QA) ---------- */
+
+/** Resultado de um passo na execução. "impeded" = Impedido (ex.: ambiente fora do ar). */
+export type TestStepResult = "pass" | "fail" | "impeded" | "na";
+
+/** Status do caso de teste, derivado das execuções. */
+export type TestCaseStatus = "pending" | "done" | "failed" | "fixed" | "impeded";
+
+export interface TestEvidence {
+  name: string;
+  size: number;
+  type: string;
+  /** Prévia (só imagens pequenas) para não estourar o armazenamento do navegador. */
+  dataUrl?: string;
+}
+
+export interface TestStep {
+  id: string;
+  action: string;
+  expected: string;
+}
+
+export interface TestStepRun {
+  stepId: string;
+  result: TestStepResult;
+  obtained?: string;
+  evidence?: TestEvidence;
+  reason?: string;
+}
+
+/** Cada execução fica guardada: reexecutar nunca apaga a anterior. */
+export interface TestExecution {
+  id: string;
+  number: number;
+  executedAt: string;
+  executedById: string;
+  environment: string;
+  version?: string;
+  results: TestStepRun[];
+  outcome: "pass" | "fail" | "impeded";
+  bugTaskId?: string;
+}
+
+export interface TestCase {
+  id: string;
+  code: string;
+  title: string;
+  expected: string;
+  precondition?: string;
+  steps: TestStep[];
+  executions: TestExecution[];
+  createdAt: string;
+}
+
+/** Origem de um bug aberto a partir de uma falha de teste. */
+export interface BugOrigin {
+  taskId: string;
+  taskCode: string;
+  caseCode: string;
 }

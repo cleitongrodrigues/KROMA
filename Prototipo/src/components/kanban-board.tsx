@@ -93,6 +93,12 @@ import { SaasBackoffice } from "./saas-backoffice";
 import { LoginScreen } from "./login-screen";
 import { checkRefinementGate } from "../utils/readiness";
 import {
+  TEST_COLUMN_ID,
+  checkTestGate,
+  summarizeTests,
+} from "../utils/testing";
+import type { BugDraft } from "./test-cases-section";
+import {
   getNextTaskCode,
   renumberTasksWithConfig,
   sanitizePrefix,
@@ -1026,6 +1032,11 @@ export function KanbanBoard() {
       );
       return;
     }
+    const testGate = checkTestGate(task, targetColumn, columns, tasks);
+    if (!testGate.allowed) {
+      showGateNotice(testGate.message, task.id);
+      return;
+    }
 
     const entry = createMoveActivity(task.columnId, targetColumn);
     setTasks((current) =>
@@ -1062,6 +1073,11 @@ export function KanbanBoard() {
         `${moving.code} precisa concluir o refinamento antes de ir para ${gate.targetTitle}. Falta: ${gate.missing.join(", ")}.`,
         moving.id,
       );
+      return;
+    }
+    const testGate = checkTestGate(moving, targetColumnId, columns, tasks);
+    if (!testGate.allowed) {
+      showGateNotice(testGate.message, moving.id);
       return;
     }
 
@@ -1139,6 +1155,11 @@ export function KanbanBoard() {
           );
           return;
         }
+        const testGate = checkTestGate(existing, patch.columnId, columns, tasks);
+        if (!testGate.allowed) {
+          showGateNotice(testGate.message, existing.id);
+          return;
+        }
         if (existing.columnId !== patch.columnId) {
           moveEntry = createMoveActivity(existing.columnId, patch.columnId);
         }
@@ -1175,7 +1196,10 @@ export function KanbanBoard() {
             refinementConfig,
             childTasksByParentId.get(task.id)?.length ?? 0,
           );
-          if (!gate.allowed) {
+          if (
+            !gate.allowed ||
+            !checkTestGate(task, patch.columnId, columns, current).allowed
+          ) {
             blockedCount += 1;
             const { columnId: _ignored, ...rest } = patch;
             return { ...task, ...rest };
@@ -1192,7 +1216,7 @@ export function KanbanBoard() {
           blockedCount === 1
             ? "demanda permaneceu"
             : "demandas permaneceram"
-        } em ${firstColTitle} por ainda não estar(em) com o refinamento pronto.`,
+        } fora da raia escolhida: refinamento incompleto (${firstColTitle}) ou casos de teste pendentes.`,
       );
     }
   }
@@ -1253,6 +1277,52 @@ export function KanbanBoard() {
 
   function handleCreateTask(newTask: Task) {
     setTasks((current) => [...current, newTask]);
+  }
+
+  /** Bug aberto pelo QA a partir de uma falha de caso de teste. */
+  function handleCreateBugFromTest(
+    origin: Task,
+    draft: BugDraft,
+  ): { id: string; code: string } {
+    const code = getNextTaskCode(tasks, namingConfig);
+    const id = `${code.toLowerCase()}-${Date.now()}`;
+    const bugType =
+      taskTypes.find((t) => t.id === "bug")?.id ?? taskTypes[0]?.id ?? "bug";
+    const startColumn =
+      columns.find((c) => c.id === "todo")?.id ??
+      columns[1]?.id ??
+      columns[0]?.id ??
+      "todo";
+    const bug: Task = {
+      id,
+      code,
+      title: draft.title,
+      description: draft.description,
+      type: bugType,
+      priority: draft.priority,
+      columnId: startColumn,
+      assigneeId: draft.assigneeId,
+      reviewerId: origin.reviewerId,
+      qaId: origin.qaId,
+      cycleId: origin.cycleId,
+      dueDate: origin.dueDate,
+      checklist: [],
+      foundIn: {
+        taskId: origin.id,
+        taskCode: origin.code,
+        caseCode: draft.caseCode,
+      },
+      activities: [
+        {
+          id: `act-${Date.now()}`,
+          actorId: currentUser.id,
+          action: `abriu este bug a partir da falha em ${draft.caseCode} (${origin.code})`,
+          createdAt: formatActivityTime(),
+        },
+      ],
+    };
+    setTasks((current) => [...current, bug]);
+    return { id, code };
   }
 
   function handleCreateSubtask(
@@ -2888,6 +2958,15 @@ export function KanbanBoard() {
                                     ? assigneesById.get(task.qaId)
                                     : undefined
                                 }
+                                testSummary={
+                                  task.columnId === TEST_COLUMN_ID
+                                    ? summarizeTests(
+                                        task,
+                                        tasks,
+                                        columns[columns.length - 1]?.id,
+                                      )
+                                    : null
+                                }
                                 taskTypes={taskTypes}
                                 priorities={priorities}
                                 childTasks={
@@ -3382,6 +3461,7 @@ export function KanbanBoard() {
           onChangeChildAssignee={(childId, assigneeId) =>
             handlePatchTask(childId, { assigneeId })
           }
+          onCreateBugFromTest={handleCreateBugFromTest}
         />
       )}
 

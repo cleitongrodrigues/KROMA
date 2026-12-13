@@ -19,8 +19,10 @@ import {
   ImprovementTypeIcon,
   MessageSquareIcon,
   RefactorTypeIcon,
+  FlaskIcon,
 } from "./icons";
 import { UserAvatar } from "./user-avatar";
+import type { TestSummary } from "../utils/testing";
 
 export function TaskTypeBadgeIcon({
   type,
@@ -137,6 +139,8 @@ interface TaskCardProps {
   reviewer?: Assignee;
   /** QA (depois do code review) */
   qa?: Assignee;
+  /** Progresso dos casos de teste — só enviado quando o card está na raia de teste. */
+  testSummary?: TestSummary | null;
   taskTypes?: TaskTypeDef[];
   priorities?: PriorityDef[];
   childTasks?: Task[];
@@ -162,6 +166,7 @@ export function TaskCard({
   assignee,
   reviewer,
   qa,
+  testSummary,
   taskTypes,
   priorities,
   childTasks = [],
@@ -230,6 +235,15 @@ export function TaskCard({
       </div>
 
       <h3 className="task-title">{task.title}</h3>
+
+      {task.foundIn && (
+        <span
+          className="task-bug-origin"
+          title={`Bug aberto a partir da falha em ${task.foundIn.caseCode}`}
+        >
+          Bug de <b>{task.foundIn.taskCode}</b> · falha em {task.foundIn.caseCode}
+        </span>
+      )}
 
       {task.blocked && (
         <div
@@ -311,6 +325,33 @@ export function TaskCard({
             <span className="task-meta-item">
               <CheckSquareIcon size={12} />
               <span>0/0</span>
+            </span>
+          )}
+          {testSummary && (
+            <span
+              className={`task-meta-item task-tests-meta tests-${
+                testSummary.total === 0
+                  ? "warning"
+                  : testSummary.failed
+                    ? "danger"
+                    : testSummary.fixed || testSummary.impeded
+                      ? "warning"
+                      : testSummary.done === testSummary.total
+                        ? "success"
+                        : "neutral"
+              }`}
+              title={
+                testSummary.total === 0
+                  ? "Sem casos de teste — o QA precisa criar"
+                  : `Casos de teste: ${testSummary.done} concluídos, ${testSummary.failed} falharam, ${testSummary.fixed} a retestar, ${testSummary.impeded} impedidos, ${testSummary.pending} pendentes`
+              }
+            >
+              <FlaskIcon size={12} />
+              <span>
+                {testSummary.total === 0
+                  ? "0"
+                  : `${testSummary.done}/${testSummary.total}`}
+              </span>
             </span>
           )}
           {!compact && (
