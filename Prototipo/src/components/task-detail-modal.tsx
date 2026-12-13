@@ -1265,7 +1265,7 @@ export function TaskDetailModal({
               {infoOpen && (
                 <div className="jira-accordion-body">
                   <div className="jira-info-grid">
-                    <span className="jira-info-label">Responsável</span>
+                    <span className="jira-info-label">Dev</span>
                     <div className="jira-info-val-stack">
                       <div className="jira-select-box">
                         <UserAvatar
@@ -1273,7 +1273,7 @@ export function TaskDetailModal({
                         />
                         <select
                           className="jira-prop-select"
-                          aria-label="Responsável"
+                          aria-label="Dev (responsável pelo desenvolvimento)"
                           value={task.assigneeId}
                           onChange={(e) =>
                             onUpdate({ ...task, assigneeId: e.target.value })
@@ -1297,6 +1297,76 @@ export function TaskDetailModal({
                         >
                           Atribuir a mim
                         </button>
+                      )}
+                    </div>
+
+                    <span className="jira-info-label">Code review</span>
+                    <div className="jira-info-val-stack">
+                      <div className="jira-select-box">
+                        {task.reviewerId && (
+                          <UserAvatar
+                            user={assignees.find((a) => a.id === task.reviewerId)}
+                          />
+                        )}
+                        <select
+                          className="jira-prop-select"
+                          aria-label="Code review (quem revisa o PR)"
+                          value={task.reviewerId ?? ""}
+                          onChange={(e) =>
+                            onUpdate({
+                              ...task,
+                              reviewerId: e.target.value || undefined,
+                            })
+                          }
+                        >
+                          <option value="">Não definido</option>
+                          {assignees.map((person) => (
+                            <option key={person.id} value={person.id}>
+                              {person.name}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDownIcon size={12} className="jira-select-caret" />
+                      </div>
+                      {task.reviewerId && task.reviewerId === task.assigneeId && (
+                        <span className="jira-role-hint">
+                          Quem revisa não deveria ser quem desenvolveu.
+                        </span>
+                      )}
+                    </div>
+
+                    <span className="jira-info-label">QA</span>
+                    <div className="jira-info-val-stack">
+                      <div className="jira-select-box">
+                        {task.qaId && (
+                          <UserAvatar
+                            user={assignees.find((a) => a.id === task.qaId)}
+                          />
+                        )}
+                        <select
+                          className="jira-prop-select"
+                          aria-label="QA (quem testa depois do code review)"
+                          value={task.qaId ?? ""}
+                          onChange={(e) =>
+                            onUpdate({
+                              ...task,
+                              qaId: e.target.value || undefined,
+                            })
+                          }
+                        >
+                          <option value="">Não definido</option>
+                          {assignees.map((person) => (
+                            <option key={person.id} value={person.id}>
+                              {person.name}
+                            </option>
+                          ))}
+                        </select>
+                        <ChevronDownIcon size={12} className="jira-select-caret" />
+                      </div>
+                      {task.qaId && task.qaId === task.assigneeId && (
+                        <span className="jira-role-hint">
+                          O ideal é que o QA não seja quem desenvolveu.
+                        </span>
                       )}
                     </div>
 

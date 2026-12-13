@@ -124,7 +124,12 @@ export interface Task {
   priority: Priority;
   size?: TaskSize;
   columnId: ColumnId;
+  /** Dev: responsável pelo desenvolvimento. */
   assigneeId: string;
+  /** Code review: quem revisa o PR. Vem antes do QA no fluxo. */
+  reviewerId?: string;
+  /** QA: quem testa a demanda depois do code review. */
+  qaId?: string;
   cycleId?: string;
   parentId?: string;
   dueDate: string;

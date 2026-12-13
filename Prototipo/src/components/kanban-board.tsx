@@ -149,7 +149,26 @@ function loadInitialColumns(): ColumnDef[] {
     const raw = window.localStorage.getItem(COLUMNS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as ColumnDef[];
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        // A raia de teste se chamava "Em QA" na primeira versão desta branch.
+        const renamed = parsed.map((col) =>
+          col.id === "qa" && col.title === "Em QA" ? { ...col, title: "Em Teste" } : col,
+        );
+        if (renamed.some((col, i) => col !== parsed[i])) return renamed;
+        // Migração: quadros salvos antes da etapa de teste ganham "Em Teste" logo após o Code Review.
+        const reviewIdx = parsed.findIndex((col) => col.id === "code_review");
+        if (reviewIdx >= 0 && !parsed.some((col) => col.id === "qa")) {
+          const qaColumn = COLUMNS.find((col) => col.id === "qa");
+          if (qaColumn) {
+            return [
+              ...parsed.slice(0, reviewIdx + 1),
+              qaColumn,
+              ...parsed.slice(reviewIdx + 1),
+            ];
+          }
+        }
+        return parsed;
+      }
     }
   } catch {
     // fallback to default columns
@@ -167,6 +186,14 @@ function loadInitialAutomations(): AutomationRule[] {
         parsed.length > 0 &&
         parsed.every((r) => Boolean(r.triggerType))
       ) {
+        // Migração: inclui a regra "PR aprovado → Em Teste" se ainda não existir.
+        const hasApprovedRule = parsed.some((r) => r.triggerType === "pr_approved");
+        const approvedRule = INITIAL_AUTOMATIONS.find((r) => r.id === "auto-pr-approved");
+        if (!hasApprovedRule && approvedRule && loadInitialColumns().some((col) => col.id === "qa")) {
+          const mergeIdx = parsed.findIndex((r) => r.triggerType === "pr_merged");
+          const at = mergeIdx >= 0 ? mergeIdx : parsed.length;
+          return [...parsed.slice(0, at), approvedRule, ...parsed.slice(at)];
+        }
         return parsed;
       }
     }
@@ -918,7 +945,12 @@ export function KanbanBoard() {
       if (typeFilter !== "all" && task.type !== typeFilter) return false;
       if (priorityFilter !== "all" && task.priority !== priorityFilter)
         return false;
-      if (assigneeFilter !== "all" && task.assigneeId !== assigneeFilter)
+      if (
+        assigneeFilter !== "all" &&
+        task.assigneeId !== assigneeFilter &&
+        task.reviewerId !== assigneeFilter &&
+        task.qaId !== assigneeFilter
+      )
         return false;
       if (cyclesEnabled && cycleFilter !== "all") {
         if (cycleFilter === "none" && task.cycleId) return false;
@@ -1241,6 +1273,8 @@ export function KanbanBoard() {
       priority: parentTask.priority,
       columnId: done ? doneColId : todoColId,
       assigneeId: parentTask.assigneeId,
+      reviewerId: parentTask.reviewerId,
+      qaId: parentTask.qaId,
       cycleId: parentTask.cycleId,
       parentId: parentTask.id,
       dueDate: parentTask.dueDate,
@@ -1508,7 +1542,18 @@ export function KanbanBoard() {
       onConfirm: () => {
         setTasks((current) =>
           current.map((t) =>
-            t.assigneeId === memberId ? { ...t, assigneeId: fallback.id } : t,
+            t.assigneeId === memberId ||
+            t.reviewerId === memberId ||
+            t.qaId === memberId
+              ? {
+                  ...t,
+                  assigneeId:
+                    t.assigneeId === memberId ? fallback.id : t.assigneeId,
+                  reviewerId:
+                    t.reviewerId === memberId ? undefined : t.reviewerId,
+                  qaId: t.qaId === memberId ? undefined : t.qaId,
+                }
+              : t,
           ),
         );
         setAssignees((current) => current.filter((a) => a.id !== memberId));
@@ -2833,6 +2878,16 @@ export function KanbanBoard() {
                               <TaskCard
                                 task={task}
                                 assignee={assigneesById.get(task.assigneeId)}
+                                reviewer={
+                                  task.reviewerId
+                                    ? assigneesById.get(task.reviewerId)
+                                    : undefined
+                                }
+                                qa={
+                                  task.qaId
+                                    ? assigneesById.get(task.qaId)
+                                    : undefined
+                                }
                                 taskTypes={taskTypes}
                                 priorities={priorities}
                                 childTasks={

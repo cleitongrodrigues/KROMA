@@ -8747,3 +8747,53 @@ button.git-chip:hover {
   border-color: var(--accent);
   color: #ffffff;
 }
+
+/* Papéis da demanda no card: Dev → Review → QA */
+.task-roles {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.task-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.task-role-avatar {
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+}
+
+.task-role-avatar.is-empty {
+  color: var(--text-muted);
+  border-style: dashed;
+}
+
+.task-role-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.task-role.is-empty .task-role-label {
+  color: var(--text-muted);
+}
+
+.task-roles.is-compact {
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.task-roles.is-compact .task-role-label {
+  display: none;
+}
+
+.jira-role-hint {
+  font-size: 11.5px;
+  color: #f59e0b;
+}

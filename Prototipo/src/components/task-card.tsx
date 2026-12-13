@@ -131,7 +131,12 @@ export function PrioritySignal({
 
 interface TaskCardProps {
   task: Task;
+  /** Dev */
   assignee?: Assignee;
+  /** Code review (antes do QA) */
+  reviewer?: Assignee;
+  /** QA (depois do code review) */
+  qa?: Assignee;
   taskTypes?: TaskTypeDef[];
   priorities?: PriorityDef[];
   childTasks?: Task[];
@@ -155,6 +160,8 @@ interface TaskCardProps {
 export function TaskCard({
   task,
   assignee,
+  reviewer,
+  qa,
   taskTypes,
   priorities,
   childTasks = [],
@@ -176,6 +183,13 @@ export function TaskCard({
     task.checklist.filter((item) => item.done).length +
     childTasks.filter((c) => c.columnId === doneColId).length;
   const totalCount = task.checklist.length + childTasks.length;
+
+  // Ordem do fluxo: quem desenvolve → quem revisa o código → quem testa.
+  const roleSlots = [
+    { key: "dev", label: "Dev", user: assignee },
+    { key: "review", label: "Review", user: reviewer },
+    { key: "qa", label: "QA", user: qa },
+  ];
 
   return (
     <article
@@ -236,6 +250,37 @@ export function TaskCard({
         </div>
       )}
 
+      <div
+        className={`task-roles${compact ? " is-compact" : ""}`}
+        aria-label="Papéis: Dev, Code review e QA"
+      >
+        {roleSlots.map((slot) => {
+          const label = slot.user
+            ? `${slot.label}: ${slot.user.name}`
+            : `${slot.label}: não definido`;
+          return (
+            <span
+              key={slot.key}
+              className={`task-role${slot.user ? "" : " is-empty"}`}
+              title={label}
+            >
+              {slot.user ? (
+                <UserAvatar
+                  user={slot.user}
+                  className="task-avatar task-role-avatar"
+                  title={label}
+                />
+              ) : (
+                <span className="task-avatar task-role-avatar is-empty" aria-hidden="true">
+                  —
+                </span>
+              )}
+              <span className="task-role-label">{slot.label}</span>
+            </span>
+          );
+        })}
+      </div>
+
       <div className="task-card-footer">
         <div className="task-meta-left">
           {totalCount > 0 ? (
@@ -287,20 +332,6 @@ export function TaskCard({
           )}
         </div>
 
-        {assignee && (
-          <div
-            className="task-assignee-inline"
-            title={`${assignee.name} · ${assignee.role}`}
-          >
-            <span className="task-assignee-name">
-              {assignee.name.split(" ")[0]}
-            </span>
-            <UserAvatar
-              user={assignee}
-              title={`${assignee.name} · ${assignee.role}`}
-            />
-          </div>
-        )}
       </div>
 
       {subtasksExpanded && totalCount > 0 && (
