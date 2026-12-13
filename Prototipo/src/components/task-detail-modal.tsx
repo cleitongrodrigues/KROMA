@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type {
   Assignee,
   AutomationRule,
@@ -37,6 +37,7 @@ import {
   LockIcon,
   MessageSquareIcon,
   PlusIcon,
+  SearchIcon,
   TrashIcon,
 } from "./icons";
 import { PrioritySignal, TaskTypeBadgeIcon } from "./task-card";
@@ -408,9 +409,8 @@ export function TaskDetailModal({
     });
   }
 
-  function handleLinkExternalBranch(e: React.FormEvent) {
-    e.preventDefault();
-    const cleaned = externalBranchInput.trim();
+  function linkExternalBranchName(branchName: string) {
+    const cleaned = branchName.trim();
     if (!cleaned) return;
     setBranchPermissionError(null);
     onUpdate({
@@ -425,6 +425,65 @@ export function TaskDetailModal({
     setExternalBranchInput("");
     setLinkingExternalBranch(false);
   }
+
+  function handleLinkExternalBranch(e: React.FormEvent) {
+    e.preventDefault();
+    linkExternalBranchName(externalBranchInput);
+  }
+
+  const githubBranchesList = useMemo(() => {
+    const suggested = formatBranchName(
+      { code: task.code, title: task.title, type: task.type },
+      namingConfig,
+    );
+    const seen = new Set<string>();
+    const items: Array<{
+      name: string;
+      meta: string;
+      linkedCode?: string;
+    }> = [];
+
+    const addBranch = (name: string, meta: string, linkedCode?: string) => {
+      if (!name || seen.has(name)) return;
+      seen.add(name);
+      items.push({ name, meta, linkedCode });
+    };
+
+    const usedByOther = new Map<string, string>();
+    for (const t of allTasks) {
+      if (t.id !== task.id && t.branch) {
+        usedByOther.set(t.branch, t.code);
+      }
+    }
+
+    if (repoConnected) {
+      addBranch(suggested, "Sugerida para este card", usedByOther.get(suggested));
+      const slug = task.code.toLowerCase();
+      addBranch(`feat/${slug}-external-impl`, "Atualizada há 14 min");
+      addBranch(`fix/${slug}-hotfix`, "Atualizada há 1 h");
+      for (const [bName, code] of usedByOther.entries()) {
+        addBranch(bName, `Vinculada em ${code}`, code);
+      }
+      addBranch("feat/oauth-github-sync", "@rafael · há 2 h");
+      addBranch("fix/webhook-retry-backoff", "@camila · ontem");
+      addBranch("chore/ci-docker-cache", "@lucas · há 3 d");
+      addBranch("develop", "Branch de desenvolvimento");
+      addBranch("homol", "Branch de homologação");
+      addBranch("staging", "Branch de staging");
+      addBranch("main", "Branch principal");
+    } else {
+      for (const [bName, code] of usedByOther.entries()) {
+        addBranch(bName, `Vinculada em ${code}`, code);
+      }
+    }
+
+    const q = externalBranchInput.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (b) =>
+        b.name.toLowerCase().includes(q) || b.meta.toLowerCase().includes(q),
+    );
+  }, [allTasks, externalBranchInput, namingConfig, repoConnected, task.code, task.id, task.title, task.type]);
 
   function handleConfirmCreatePr(payload: CreatePrPayload) {
     const prNumber = 44 + Math.floor(Math.random() * 20);
@@ -1674,32 +1733,89 @@ export function TaskDetailModal({
 
                             {linkingExternalBranch ? (
                               <form
-                                className="external-branch-form"
+                                className="external-branch-form jira-branch-picker"
                                 onSubmit={handleLinkExternalBranch}
                               >
-                                <input
-                                  type="text"
-                                  value={externalBranchInput}
-                                  onChange={(e) =>
-                                    setExternalBranchInput(e.target.value)
-                                  }
-                                  placeholder={formatBranchName(
-                                    {
-                                      code: task.code,
-                                      title: task.title,
-                                      type: task.type,
-                                    },
-                                    namingConfig,
-                                  )}
-                                  aria-label="Nome da branch externa"
-                                />
-                                <div className="external-branch-actions">
-                                  <button
-                                    type="submit"
-                                    className="primary-btn quick-add-submit"
+                                <div className="jira-branch-picker-search">
+                                  <SearchIcon
+                                    size={12}
+                                    className="control-icon"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={externalBranchInput}
+                                    onChange={(e) =>
+                                      setExternalBranchInput(e.target.value)
+                                    }
+                                    placeholder={
+                                      repoConnected
+                                        ? `Buscar branch em ${repo}...`
+                                        : "Digite o nome da branch..."
+                                    }
+                                    aria-label="Buscar ou selecionar branch do GitHub"
+                                    autoFocus
+                                  />
+                                </div>
+
+                                {repoConnected ? (
+                                  <div
+                                    className="jira-branch-picker-list"
+                                    role="listbox"
+                                    aria-label={`Branches do repositório ${repo}`}
                                   >
-                                    Vincular
-                                  </button>
+                                    {githubBranchesList.length > 0 ? (
+                                      githubBranchesList.map((item) => {
+                                        const isSelected =
+                                          externalBranchInput.trim() ===
+                                          item.name;
+                                        return (
+                                          <button
+                                            key={item.name}
+                                            type="button"
+                                            role="option"
+                                            aria-selected={isSelected}
+                                            className={`jira-branch-picker-item${
+                                              isSelected ? " is-selected" : ""
+                                            }`}
+                                            onClick={() =>
+                                              linkExternalBranchName(item.name)
+                                            }
+                                          >
+                                            <span className="jira-branch-picker-name">
+                                              <GitBranchIcon
+                                                size={12}
+                                                className="control-icon"
+                                              />
+                                              <span>{item.name}</span>
+                                            </span>
+                                            <span className="jira-branch-picker-meta">
+                                              {item.meta}
+                                            </span>
+                                          </button>
+                                        );
+                                      })
+                                    ) : (
+                                      <div className="jira-branch-picker-empty">
+                                        Nenhuma branch encontrada em {repo}.
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <span className="jira-branch-picker-hint">
+                                    Repositório GitHub desconectado. Informe o
+                                    nome da branch manualmente.
+                                  </span>
+                                )}
+
+                                <div className="external-branch-actions">
+                                  {externalBranchInput.trim() && (
+                                    <button
+                                      type="submit"
+                                      className="primary-btn quick-add-submit"
+                                    >
+                                      Vincular
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     className="secondary-btn quick-add-submit"

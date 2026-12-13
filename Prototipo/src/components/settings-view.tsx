@@ -842,10 +842,8 @@ export function SettingsView({
       ) : (
       <>
       <div className="settings-layout">
-        {/* Column 1: Project Identity + Backup stacked snugly */}
-        <div className="settings-stack-col">
-          {/* 1. Project Identity */}
-          <section className="panel-card settings-card">
+        {/* 1. Project Identity */}
+        <section className="panel-card settings-card">
           <div className="settings-card-head">
             <div>
               <h3 className="panel-section-heading">Identidade do projeto</h3>
@@ -987,7 +985,6 @@ export function SettingsView({
               </div>
             )}
           </section>
-        </div>
 
         {/* 2. Refinement Gate Configuration */}
         <section className="panel-card settings-card">

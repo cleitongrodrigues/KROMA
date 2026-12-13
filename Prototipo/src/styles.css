@@ -4357,7 +4357,7 @@ p {
 
 .settings-layout {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   align-items: stretch;
 }
@@ -8765,6 +8765,216 @@ button.git-chip:hover {
   color: #ffffff;
 }
 
+/* GitHub Branch Picker (Vincular branch externa) */
+.jira-branch-picker {
+  gap: 8px;
+}
+
+.jira-branch-picker-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  height: 32px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+}
+
+.jira-branch-picker-search:focus-within {
+  border-color: var(--accent-soft-border);
+}
+
+.jira-branch-picker-search input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.jira-branch-picker-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-card);
+}
+
+.jira-branch-picker-item {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.jira-branch-picker-item:last-child {
+  border-bottom: none;
+}
+
+.jira-branch-picker-item:hover,
+.jira-branch-picker-item.is-selected {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.jira-branch-picker-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  max-width: 100%;
+}
+
+.jira-branch-picker-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jira-branch-picker-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding-left: 18px;
+}
+
+.jira-branch-picker-empty,
+.jira-branch-picker-hint {
+  padding: 10px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Import Markdown (.md) Modal */
+.filter-import-btn {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 7px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.import-md-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.import-md-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.import-md-small-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 11.5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.import-md-dropzone {
+  border-radius: 8px;
+  transition: box-shadow 0.15s ease;
+}
+
+.import-md-dropzone.is-dragging {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.import-md-textarea {
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.import-md-preview-wrap {
+  max-height: 230px;
+  overflow-y: auto;
+}
+
+.import-md-col-check {
+  width: 34px;
+}
+
+.import-md-col-type {
+  width: 110px;
+}
+
+.import-md-col-prio {
+  width: 96px;
+}
+
+.import-md-col-subs {
+  width: 90px;
+}
+
+.import-md-row {
+  cursor: pointer;
+}
+
+.import-md-row.is-selected td {
+  background: rgba(124, 58, 237, 0.04);
+}
+
+.import-md-task-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.import-md-task-phase {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.import-md-type-cell,
+.import-md-prio-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.import-md-subs-count {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.import-md-empty {
+  padding: 18px 14px;
+  border-radius: 8px;
+  border: 1px dashed var(--border-default);
+  background: var(--bg-card);
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
 /* Papéis da demanda no card: Dev → Review → QA */
 .task-roles {
   display: flex;
@@ -8935,6 +9145,147 @@ button.git-chip:hover {
 :root[data-theme="light"] .tc-result-pass.is-on { color: #047857; }
 :root[data-theme="light"] .tc-result-fail.is-on { color: #b91c1c; }
 :root[data-theme="light"] .tc-result-impeded.is-on { color: #b45309; }
+
+/* =========================================================
+   Desktop & Laptop Responsive Polish (1024px – 1920px+)
+   ========================================================= */
+.kroma-main,
+.kroma-workspace {
+  min-width: 0;
+}
+
+.filter-controls {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-table-wrap,
+.jira-subtasks-table-wrap,
+.import-md-preview-wrap {
+  overflow-x: auto;
+}
+
+/* Notebooks 1366px – 1440px */
+@media (max-width: 1440px) {
+  .kroma-sidebar {
+    width: 216px;
+  }
+
+  .kroma-topbar,
+  .kroma-filterbar {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .jira-modal {
+    width: min(1040px, calc(100vw - 36px));
+  }
+
+  .jira-modal-grid {
+    grid-template-columns: minmax(0, 1.5fr) 330px;
+  }
+}
+
+/* Notebooks 1280x720 / 1280x800 e janelas médias */
+@media (max-width: 1280px) {
+  .kroma-sidebar {
+    width: 204px;
+  }
+
+  .kroma-filterbar {
+    padding: 7px 14px;
+  }
+
+  .filter-controls {
+    gap: 6px;
+  }
+
+  .kroma-filterbar .search-input-wrap {
+    width: 190px;
+    min-width: 160px;
+  }
+
+  .jira-modal {
+    width: calc(100vw - 28px);
+    height: min(640px, calc(100vh - 28px));
+    max-height: calc(100vh - 28px);
+  }
+
+  .jira-modal-grid {
+    grid-template-columns: minmax(0, 1.45fr) 300px;
+  }
+
+  .jira-main-col {
+    padding: 16px 20px 22px;
+    gap: 16px;
+  }
+
+  .jira-aside-col {
+    padding: 16px 16px 22px;
+  }
+
+  .list-row,
+  .backlog-row {
+    gap: 10px;
+  }
+
+  .list-row-meta {
+    gap: 6px;
+  }
+
+  .admin-kpi-grid,
+  .saas-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Telas compactas / split-screen de notebook (1024px – 1100px) */
+@media (max-width: 1100px) {
+  .kroma-sidebar {
+    width: 192px;
+  }
+
+  .jira-modal-grid {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+
+  .jira-info-grid {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 8px 10px;
+  }
+
+  .pr-branch-grid-head,
+  .pr-branch-grid-row {
+    grid-template-columns: 26px minmax(96px, 1fr) minmax(80px, 0.85fr) minmax(110px, 1.1fr);
+    gap: 8px;
+  }
+}
+
+/* Notebooks com altura reduzida (1366x768 e 1280x720) */
+@media (max-height: 780px) {
+  .jira-modal {
+    height: calc(100vh - 24px);
+    max-height: calc(100vh - 24px);
+  }
+
+  .jira-modal-header {
+    padding: 10px 18px;
+  }
+
+  .pr-wide-footer {
+    padding: 10px 18px;
+  }
+
+  .jira-main-col {
+    padding-top: 14px;
+    padding-bottom: 18px;
+  }
+
+  .jira-aside-col {
+    padding-top: 14px;
+    padding-bottom: 18px;
+  }
+}
 
 /* Rodapé do card com o frasco de testes: itens não quebram no meio */
 .task-meta-left { flex-wrap: wrap; row-gap: 4px; }

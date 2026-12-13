@@ -72,11 +72,16 @@ import {
   SlidersIcon,
   SunIcon,
   TrashIcon,
+  UploadIcon,
   UserCircleIcon,
 } from "./icons";
 import { TaskCard } from "./task-card";
 import { TaskDetailModal } from "./task-detail-modal";
 import { NewTaskModal } from "./new-task-modal";
+import {
+  ImportMdModal,
+  type ImportMarkdownPayload,
+} from "./import-md-modal";
 import { DeleteColumnModal } from "./delete-column-modal";
 import {
   ConfirmDeleteModal,
@@ -101,6 +106,7 @@ import {
 } from "../utils/testing";
 import type { BugDraft } from "./test-cases-section";
 import {
+  formatTaskCode,
   getNextTaskCode,
   renumberTasksWithConfig,
   sanitizePrefix,
@@ -751,6 +757,7 @@ export function KanbanBoard() {
   // Modals & notifications
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
   const [newTaskColumn, setNewTaskColumn] = useState<ColumnId | null>(null);
+  const [importMdOpen, setImportMdOpen] = useState(false);
   const [pendingDelete, setPendingDelete] =
     useState<PendingDeleteAction | null>(null);
   const [gateNotice, setGateNotice] = useState<{
@@ -1385,6 +1392,63 @@ export function KanbanBoard() {
 
   function handleCreateTask(newTask: Task) {
     setTasks((current) => [...current, newTask]);
+  }
+
+  function handleImportMarkdown(payload: ImportMarkdownPayload) {
+    if (payload.tasks.length === 0) return;
+
+    const nowTs = Date.now();
+    const dueTarget = new Date(nowTs + 7 * 24 * 60 * 60 * 1000);
+    const defaultDue = `${String(dueTarget.getDate()).padStart(2, "0")}/${String(
+      dueTarget.getMonth() + 1,
+    ).padStart(2, "0")}/${dueTarget.getFullYear()}`;
+
+    setTasks((current) => {
+      const firstCode = getNextTaskCode(current, namingConfig);
+      const numMatch = firstCode.match(/(\d+)$/);
+      let nextSeq = numMatch ? Number(numMatch[1]) : current.length + 1;
+
+      const created: Task[] = payload.tasks.map((item, idx) => {
+        const code = formatTaskCode(nextSeq + idx, namingConfig);
+        return {
+          id: `${code.toLowerCase()}-${nowTs}-${idx}`,
+          code,
+          title: item.title,
+          description: item.description,
+          type: item.type,
+          priority: item.priority,
+          size: item.size,
+          columnId: payload.columnId,
+          assigneeId: payload.assigneeId,
+          cycleId: payload.cycleId,
+          dueDate: defaultDue,
+          checklist: item.subtasks.map((sub, subIdx) => ({
+            id: `chk-${nowTs}-${idx}-${subIdx}`,
+            label: sub.title,
+            done: sub.done,
+          })),
+          activities: [
+            {
+              id: `act-${nowTs}-${idx}`,
+              actorId: currentUser.id,
+              action: "importou esta tarefa via Markdown (.md)",
+              createdAt: new Date(nowTs).toISOString(),
+            },
+          ],
+        };
+      });
+
+      return [...current, ...created];
+    });
+
+    setGateNotice({
+      title: "Importação concluída",
+      message: `${payload.tasks.length} ${
+        payload.tasks.length === 1
+          ? "tarefa importada"
+          : "tarefas importadas"
+      } a partir do arquivo Markdown.`,
+    });
   }
 
   /** Bug aberto pelo QA a partir de uma falha de caso de teste. */
@@ -2641,6 +2705,15 @@ export function KanbanBoard() {
                 <div className="board-subheader-right">
                   <button
                     type="button"
+                    className="density-toggle-btn"
+                    onClick={() => setImportMdOpen(true)}
+                    title="Importar tarefas a partir de um arquivo .md"
+                  >
+                    <UploadIcon size={13} />
+                    <span>Importar .md</span>
+                  </button>
+                  <button
+                    type="button"
                     className={`density-toggle-btn${compactMode ? " is-active" : ""}`}
                     onClick={() => setCompactMode((v) => !v)}
                     title={
@@ -3588,6 +3661,22 @@ export function KanbanBoard() {
           namingConfig={namingConfig}
           onClose={() => setNewTaskColumn(null)}
           onCreate={handleCreateTask}
+        />
+      )}
+
+      {/* Import Markdown Modal */}
+      {importMdOpen && (
+        <ImportMdModal
+          columns={columns}
+          assignees={assignees}
+          cycles={cycles}
+          cyclesEnabled={cyclesEnabled}
+          taskTypes={taskTypes}
+          priorities={priorities}
+          taskSizes={taskSizes}
+          currentUser={currentUser}
+          onClose={() => setImportMdOpen(false)}
+          onConfirm={handleImportMarkdown}
         />
       )}
 
