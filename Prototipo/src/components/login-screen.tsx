@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { ASSIGNEES } from "../data/initial-data";
 import type { Assignee } from "../types/kanban";
-import { BrandLogoIcon, GithubIcon, MoonIcon, SunIcon } from "./icons";
+import { BrandLogoIcon, MoonIcon, SunIcon } from "./icons";
 
 interface LoginScreenProps {
   assignees: Assignee[];
@@ -11,35 +12,63 @@ interface LoginScreenProps {
   onLoginSuperAdmin?: () => void;
 }
 
+const DEFAULT_PASSWORDS: Record<string, string> = {
+  cleiton: "12345678",
+  luana: "12345678",
+};
+
 export function LoginScreen({
   assignees,
-  lastUserId,
   theme,
   onToggleTheme,
   onLogin,
-  onLoginSuperAdmin,
 }: LoginScreenProps) {
-  const [selectedUserId, setSelectedUserId] = useState(
-    assignees.some((a) => a.id === lastUserId)
-      ? lastUserId
-      : (assignees[0]?.id ?? ""),
-  );
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
 
-  function handleGithubLogin() {
-    if (!selectedUserId) return;
-    onLogin(selectedUserId);
-  }
-
-  function handleEmailSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedUserId) return;
-    onLogin(selectedUserId);
-  }
+    const cleaned = username.trim().toLowerCase();
+    const cleanedPass = password.trim();
+    if (!cleaned || !cleanedPass) {
+      setError("Informe usuário e senha para entrar.");
+      return;
+    }
 
-  const activeAccount =
-    assignees.find((a) => a.id === selectedUserId) ?? assignees[0];
+    const pool = assignees.some(
+      (a) => a.id === "cleiton" || a.id === "luana",
+    )
+      ? assignees
+      : ASSIGNEES;
+
+    const matched = pool.find((a) => {
+      const n = a.name.toLowerCase();
+      const gh = (a.githubUsername ?? "").toLowerCase();
+      return (
+        cleaned === n ||
+        cleaned === gh ||
+        cleaned === a.id.toLowerCase() ||
+        cleaned === `${gh}@kroma.dev` ||
+        cleaned === `${n}@kroma.app`
+      );
+    });
+
+    if (!matched) {
+      setError("Usuário ou senha inválidos.");
+      return;
+    }
+
+    const expectedPass =
+      DEFAULT_PASSWORDS[matched.id.toLowerCase()] ?? "12345678";
+    if (cleanedPass !== expectedPass) {
+      setError("Usuário ou senha inválidos.");
+      return;
+    }
+
+    setError(null);
+    onLogin(matched.id);
+  }
 
   return (
     <div className="project-hub login-page">
@@ -75,68 +104,19 @@ export function LoginScreen({
             </p>
           </div>
 
-          {/* Account selector for GitHub OAuth simulation */}
-          <div className="login-account-section">
-            <span className="auto-mini-label">
-              Selecione a conta GitHub para entrar
-            </span>
-            <div className="login-accounts-grid">
-              {assignees.map((member) => {
-                const isSelected = member.id === selectedUserId;
-                return (
-                  <button
-                    key={member.id}
-                    type="button"
-                    className={`login-account-card${
-                      isSelected ? " is-selected" : ""
-                    }`}
-                    onClick={() => setSelectedUserId(member.id)}
-                  >
-                    <span className="task-avatar">{member.initials}</span>
-                    <div className="login-account-info">
-                      <span className="login-account-name">{member.name}</span>
-                      <span className="login-account-sub">
-                        {member.githubUsername
-                          ? `@${member.githubUsername}`
-                          : member.role}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="primary-btn login-github-btn"
-            onClick={handleGithubLogin}
-          >
-            <GithubIcon size={16} />
-            <span>
-              Continuar com GitHub
-              {activeAccount?.githubUsername
-                ? ` (@${activeAccount.githubUsername})`
-                : ""}
-            </span>
-          </button>
-
-          <div className="login-divider">
-            <span>ou entre com e-mail corporativo</span>
-          </div>
-
-          <form className="login-form" onSubmit={handleEmailSubmit}>
+          <form className="login-form" onSubmit={handleSubmit}>
             <label className="drawer-field">
-              <span>E-mail</span>
+              <span>Usuário</span>
               <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder={
-                  activeAccount?.githubUsername
-                    ? `${activeAccount.githubUsername}@kroma.dev`
-                    : "voce@empresa.com"
-                }
+                type="text"
+                value={username}
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  setError(null);
+                }}
+                placeholder="Digite seu usuário"
+                autoComplete="username"
+                autoFocus
               />
             </label>
 
@@ -145,25 +125,25 @@ export function LoginScreen({
               <input
                 type="password"
                 value={password}
-                onChange={(e) => setPassword(e.target.value)}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError(null);
+                }}
                 placeholder="••••••••"
+                autoComplete="current-password"
               />
             </label>
 
-            <button type="submit" className="secondary-btn full-width-btn">
-              Entrar com e-mail
+            {error && (
+              <div className="backup-status-msg backup-status-err" role="alert">
+                {error}
+              </div>
+            )}
+
+            <button type="submit" className="primary-btn full-width-btn">
+              Entrar
             </button>
           </form>
-
-          {onLoginSuperAdmin && (
-            <button
-              type="button"
-              className="saas-owner-login-btn"
-              onClick={onLoginSuperAdmin}
-            >
-              Entrar como Dono do SaaS (Super Admin)
-            </button>
-          )}
         </div>
       </main>
     </div>

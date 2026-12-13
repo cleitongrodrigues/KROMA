@@ -961,13 +961,7 @@ export function SettingsView({
               <button
                 type="button"
                 className="secondary-btn repo-disconnect-btn"
-                onClick={() => {
-                  onResetSession();
-                  setBackupStatus({
-                    kind: "ok",
-                    text: "Dados iniciais restaurados com sucesso.",
-                  });
-                }}
+                onClick={() => onResetSession()}
               >
                 Restaurar dados iniciais
               </button>

@@ -111,29 +111,34 @@ import {
   renumberTasksWithConfig,
   sanitizePrefix,
 } from "../utils/naming";
+import {
+  isSupabaseConfigured,
+  loadCloudWorkspaceState,
+  saveCloudWorkspaceState,
+} from "../utils/supabase-sync";
 
-const STORAGE_KEY = "kroma-tasks-v1";
-const PROJECT_TASKS_KEY = "kroma-project-tasks-v1";
-const COLUMNS_KEY = "kroma-columns-v1";
-const PROJECTS_KEY = "kroma-projects-v1";
-const ASSIGNEES_KEY = "kroma-assignees-v1";
-const CURRENT_USER_KEY = "kroma-current-user-v1";
-const AUTH_KEY = "kroma-auth-v1";
-const REFINEMENT_KEY = "kroma-refinement-v1";
-const CYCLES_KEY = "kroma-cycles-v1";
-const CYCLES_ENABLED_KEY = "kroma-cycles-enabled-v1";
-const TASK_TYPES_KEY = "kroma-task-types-v1";
-const PRIORITIES_KEY = "kroma-priorities-v1";
-const TASK_SIZES_KEY = "kroma-task-sizes-v1";
-const AUTOMATIONS_KEY = "kroma-automations-v1";
-const GITHUB_CONFIG_KEY = "kroma-github-v1";
-const NAMING_CONFIG_KEY = "kroma-naming-v1";
-const WEBHOOK_LOGS_KEY = "kroma-webhook-logs-v1";
-const ADMIN_AUDIT_KEY = "kroma-admin-audit-v1";
-const THEME_KEY = "kroma-theme-v1";
-const DENSITY_KEY = "kroma-density-v1";
+const STORAGE_KEY = "kroma-tasks-v2";
+const PROJECT_TASKS_KEY = "kroma-project-tasks-v2";
+const COLUMNS_KEY = "kroma-columns-v2";
+const PROJECTS_KEY = "kroma-projects-v3";
+const ASSIGNEES_KEY = "kroma-assignees-v3";
+const CURRENT_USER_KEY = "kroma-current-user-v3";
+const AUTH_KEY = "kroma-auth-v3";
+const REFINEMENT_KEY = "kroma-refinement-v2";
+const CYCLES_KEY = "kroma-cycles-v2";
+const CYCLES_ENABLED_KEY = "kroma-cycles-enabled-v2";
+const TASK_TYPES_KEY = "kroma-task-types-v2";
+const PRIORITIES_KEY = "kroma-priorities-v2";
+const TASK_SIZES_KEY = "kroma-task-sizes-v2";
+const AUTOMATIONS_KEY = "kroma-automations-v2";
+const GITHUB_CONFIG_KEY = "kroma-github-v2";
+const NAMING_CONFIG_KEY = "kroma-naming-v2";
+const WEBHOOK_LOGS_KEY = "kroma-webhook-logs-v2";
+const ADMIN_AUDIT_KEY = "kroma-admin-audit-v2";
+const THEME_KEY = "kroma-theme-v2";
+const DENSITY_KEY = "kroma-density-v2";
 
-const SEED_TESTS_FLAG = "kroma-seed-tests-v1";
+const SEED_TESTS_FLAG = "kroma-seed-tests-v2";
 
 /**
  * Migração (roda uma vez): quadros salvos antes dos casos de teste recebem os
@@ -717,7 +722,7 @@ export function KanbanBoard() {
   const [activeView, setActiveView] = useState<NavView>("kanban");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeProjectId, setActiveProjectId] = useState(
-    () => loadInitialProjects()[0]?.id ?? PROJECT_LIST[0].id,
+    () => loadInitialProjects()[0]?.id ?? PROJECT_LIST[0]?.id ?? "",
   );
 
   // Filters
@@ -795,8 +800,21 @@ export function KanbanBoard() {
     };
   }, []);
 
+  const emptyProjectFallback: ProjectInfo = {
+    id: "",
+    name: "KROMA",
+    shortCode: "KM",
+    prefix: "KRM",
+    category: "Desenvolvimento",
+    repo: "",
+    webhookActive: false,
+    accentGradient: "linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%)",
+  };
   const activeProject =
-    projects.find((p) => p.id === activeProjectId) ?? projects[0] ?? PROJECT_LIST[0];
+    projects.find((p) => p.id === activeProjectId) ??
+    projects[0] ??
+    PROJECT_LIST[0] ??
+    emptyProjectFallback;
 
   const tasks = useMemo(
     () => tasksByProject[activeProject.id] ?? [],
@@ -848,6 +866,120 @@ export function KanbanBoard() {
       // ignore
     }
   }, [projects]);
+
+  const cloudHydratedRef = useRef(false);
+
+  // Carrega o estado compartilhado do Supabase (se configurado) ao abrir o app
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let cancelled = false;
+
+    void loadCloudWorkspaceState().then((res) => {
+      if (cancelled) return;
+      if (res?.payload) {
+        const d = res.payload;
+        if (Array.isArray(d.projects)) {
+          const nextProjects = d.projects as ProjectInfo[];
+          setProjects(nextProjects);
+          if (nextProjects.length > 0) {
+            setActiveProjectId((curr) =>
+              nextProjects.some((p) => p.id === curr)
+                ? curr
+                : nextProjects[0].id,
+            );
+          }
+        }
+        if (d.tasksByProject && typeof d.tasksByProject === "object") {
+          setTasksByProject(d.tasksByProject as Record<string, Task[]>);
+        }
+        if (Array.isArray(d.columns) && d.columns.length > 0) {
+          setColumns(d.columns as ColumnDef[]);
+        }
+        if (Array.isArray(d.cycles)) {
+          setCycles(d.cycles as Cycle[]);
+        }
+        if (typeof d.cyclesEnabled === "boolean") {
+          setCyclesEnabled(d.cyclesEnabled);
+        }
+        if (Array.isArray(d.assignees) && d.assignees.length > 0) {
+          setAssignees(d.assignees as Assignee[]);
+        }
+        if (d.refinementConfig && typeof d.refinementConfig === "object") {
+          setRefinementConfig(d.refinementConfig as RefinementConfig);
+        }
+        if (Array.isArray(d.taskTypes) && d.taskTypes.length > 0) {
+          setTaskTypes(d.taskTypes as TaskTypeDef[]);
+        }
+        if (Array.isArray(d.priorities) && d.priorities.length > 0) {
+          setPriorities(d.priorities as PriorityDef[]);
+        }
+        if (Array.isArray(d.taskSizes) && d.taskSizes.length > 0) {
+          setTaskSizes(d.taskSizes as TaskSizeDef[]);
+        }
+        if (Array.isArray(d.automations)) {
+          setAutomations(d.automations as AutomationRule[]);
+        }
+        if (d.githubConfig && typeof d.githubConfig === "object") {
+          setGithubConfig(d.githubConfig as GitHubConfig);
+        }
+        if (d.namingConfig && typeof d.namingConfig === "object") {
+          setNamingConfig(d.namingConfig as NamingConfig);
+        }
+        if (Array.isArray(d.webhookLogs)) {
+          setWebhookLogs(d.webhookLogs as WebhookLogEntry[]);
+        }
+        if (Array.isArray(d.adminAuditLogs)) {
+          setAuditLogs(d.adminAuditLogs as AdminAuditEntry[]);
+        }
+      }
+      cloudHydratedRef.current = true;
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Salva automaticamente no Supabase (debounced) após a carga inicial
+  useEffect(() => {
+    if (!isSupabaseConfigured() || !cloudHydratedRef.current) return;
+    const timer = window.setTimeout(() => {
+      void saveCloudWorkspaceState({
+        projects,
+        tasksByProject,
+        columns,
+        cycles,
+        cyclesEnabled,
+        assignees,
+        refinementConfig,
+        taskTypes,
+        priorities,
+        taskSizes,
+        automations,
+        githubConfig,
+        namingConfig,
+        webhookLogs,
+        adminAuditLogs: auditLogs,
+      });
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [
+    projects,
+    tasksByProject,
+    columns,
+    cycles,
+    cyclesEnabled,
+    assignees,
+    refinementConfig,
+    taskTypes,
+    priorities,
+    taskSizes,
+    automations,
+    githubConfig,
+    namingConfig,
+    webhookLogs,
+    auditLogs,
+  ]);
 
   useEffect(() => {
     try {
@@ -1965,19 +2097,30 @@ export function KanbanBoard() {
   }
 
   function handleResetSession() {
-    setProjects(PROJECT_LIST);
-    setActiveProjectId(PROJECT_LIST[0].id);
-    setAssignees(ASSIGNEES);
-    setRefinementConfig(INITIAL_REFINEMENT_CONFIG);
-    setCycles(INITIAL_CYCLES);
-    setCyclesEnabled(true);
-    setColumns(COLUMNS);
-    setTasksByProject(PROJECT_SEED_TASKS);
-    setAutomations(INITIAL_AUTOMATIONS);
-    setGithubConfig(INITIAL_GITHUB_CONFIG);
-    setNamingConfig(INITIAL_NAMING_CONFIG);
-    setWebhookLogs(INITIAL_WEBHOOK_LOGS);
-    clearAllFilters();
+    setPendingDelete({
+      title: `Limpar conteúdo de ${activeProject.name}?`,
+      description: `Esta ação apagará todas as tarefas, ciclos e configurações do projeto "${activeProject.name}", deixando-o em branco. O projeto em si não será excluído.`,
+      confirmLabel: "Limpar projeto",
+      onConfirm: () => {
+        setTasksByProject((prev) => ({
+          ...prev,
+          [activeProject.id]: [],
+        }));
+        setRefinementConfig(INITIAL_REFINEMENT_CONFIG);
+        setCycles(INITIAL_CYCLES);
+        setCyclesEnabled(true);
+        setColumns(COLUMNS);
+        setAutomations(INITIAL_AUTOMATIONS);
+        setGithubConfig(INITIAL_GITHUB_CONFIG);
+        setNamingConfig(INITIAL_NAMING_CONFIG);
+        setWebhookLogs(INITIAL_WEBHOOK_LOGS);
+        clearAllFilters();
+        setGateNotice({
+          title: "Projeto restaurado",
+          message: `O conteúdo de "${activeProject.name}" foi limpo com sucesso.`,
+        });
+      },
+    });
   }
 
   function handleApplyNamingToExisting() {
