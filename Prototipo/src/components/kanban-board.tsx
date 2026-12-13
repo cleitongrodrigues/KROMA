@@ -40,6 +40,8 @@ import {
   INITIAL_WEBHOOK_LOGS,
   PROJECT_LIST,
   PROJECT_SEED_TASKS,
+  SEED_TEST_BUGS,
+  SEED_TEST_CASES_TSK104,
 } from "../data/initial-data";
 import {
   ArrowLeftIcon,
@@ -125,13 +127,39 @@ const ADMIN_AUDIT_KEY = "kroma-admin-audit-v1";
 const THEME_KEY = "kroma-theme-v1";
 const DENSITY_KEY = "kroma-density-v1";
 
+/**
+ * Migração: quadros salvos antes dos casos de teste recebem os exemplos do
+ * TSK-104 (e os bugs gerados pelas falhas), sem mexer em nada que já exista.
+ */
+function withSeedTestCases(
+  map: Record<string, Task[]>,
+): Record<string, Task[]> {
+  const projectId = "core-platform-api";
+  const list = map[projectId];
+  if (!list || list === PROJECT_SEED_TASKS[projectId]) return map;
+  const target = list.find((t) => t.id === "tsk-104");
+  if (!target || target.testCases !== undefined) return map;
+  const bugs = SEED_TEST_BUGS.filter(
+    (bug) => !list.some((t) => t.id === bug.id || t.code === bug.code),
+  );
+  return {
+    ...map,
+    [projectId]: [
+      ...list.map((t) =>
+        t.id === "tsk-104" ? { ...t, testCases: SEED_TEST_CASES_TSK104 } : t,
+      ),
+      ...bugs,
+    ],
+  };
+}
+
 function loadInitialProjectTasks(): Record<string, Task[]> {
   try {
     const rawMap = window.localStorage.getItem(PROJECT_TASKS_KEY);
     if (rawMap) {
       const parsed = JSON.parse(rawMap) as Record<string, Task[]>;
       if (parsed && typeof parsed === "object") {
-        return { ...PROJECT_SEED_TASKS, ...parsed };
+        return withSeedTestCases({ ...PROJECT_SEED_TASKS, ...parsed });
       }
     }
     const legacy = window.localStorage.getItem(STORAGE_KEY);

@@ -8936,3 +8936,7 @@ button.git-chip:hover {
 :root[data-theme="light"] .tc-result-fail.is-on { color: #b91c1c; }
 :root[data-theme="light"] .tc-result-impeded.is-on { color: #b45309; }
 
+/* Rodapé do card com o frasco de testes: itens não quebram no meio */
+.task-meta-left { flex-wrap: wrap; row-gap: 4px; }
+.task-meta-item { white-space: nowrap; }
+

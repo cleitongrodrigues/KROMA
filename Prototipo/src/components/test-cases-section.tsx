@@ -215,12 +215,7 @@ export function TestCasesSection({
             </div>
           )}
 
-          {cases.length === 0 ? (
-            <p className="tc-empty">
-              Nenhum caso de teste ainda. {qa ? `${qa.name} (QA)` : "O QA"} pode escrever os casos
-              antes do desenvolvimento, para o Dev saber o que será testado.
-            </p>
-          ) : (
+          {cases.length > 0 && (
             <div className="tc-list">
               {rows.map(({ tc, status, note, action }) => {
                 const meta = TEST_STATUS_META[status];
