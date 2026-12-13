@@ -20,6 +20,7 @@ import type {
   TaskTypeDef,
   TenantAccount,
   WebhookLogEntry,
+  TestCase,
 } from "../types/kanban";
 
 export const PROJECT_GRADIENTS = [
@@ -177,6 +178,7 @@ export const COLUMNS: ColumnDef[] = [
   { id: "todo", title: "A Fazer", dotColor: "#717586" },
   { id: "in_progress", title: "Em Desenvolvimento", dotColor: "#717586" },
   { id: "code_review", title: "Code Review", dotColor: "#f59e0b" },
+  { id: "qa", title: "Em Teste", dotColor: "#38bdf8" },
   { id: "done", title: "Concluído", dotColor: "#22c55e" },
 ];
 
@@ -234,6 +236,199 @@ export const INITIAL_CYCLES: Cycle[] = [
   },
 ];
 
+/* ---------- Exemplo de casos de teste (TSK-104) ---------- */
+
+const ev = (name: string, size: number) => ({ name, size, type: "image/png" });
+
+export const SEED_TEST_CASES_TSK104: TestCase[] = [
+  {
+    id: "tc-104-1",
+    code: "CT-104-1",
+    title: "Login com token válido",
+    expected: "Usuário entra e recebe um token de 15 min",
+    steps: [
+      { id: "s1", action: "Fazer login com usuário e senha corretos", expected: "Token JWT emitido" },
+      { id: "s2", action: "Chamar GET /me com o token", expected: "API retorna 200 com os dados do usuário" },
+    ],
+    executions: [
+      {
+        id: "ex-104-1-1",
+        number: 1,
+        executedAt: "12/12 · 16:10",
+        executedById: "ra",
+        environment: "Homologação",
+        version: "feat/tsk-104-autenticacao-jwt",
+        outcome: "pass",
+        results: [
+          { stepId: "s1", result: "pass", evidence: ev("login_ok.png", 148000) },
+          { stepId: "s2", result: "pass", evidence: ev("me_200.png", 121000) },
+        ],
+      },
+    ],
+    createdAt: "2026-12-09T10:00:00.000Z",
+  },
+  {
+    id: "tc-104-2",
+    code: "CT-104-2",
+    title: "Token expirado retorna 401",
+    expected: "API retorna 401 Unauthorized",
+    precondition: "Token emitido há mais de 15 min",
+    steps: [
+      { id: "s1", action: "Fazer login e guardar o token emitido", expected: "Token JWT válido por 15 min" },
+      { id: "s2", action: "Aguardar 15 min e chamar GET /me com o token", expected: "API retorna 401 Unauthorized" },
+    ],
+    executions: [
+      {
+        id: "ex-104-2-1",
+        number: 1,
+        executedAt: "13/12 · 09:40",
+        executedById: "ra",
+        environment: "Homologação",
+        version: "feat/tsk-104-autenticacao-jwt",
+        outcome: "fail",
+        bugTaskId: "tsk-109",
+        results: [
+          { stepId: "s1", result: "pass", evidence: ev("login_ok.png", 148000) },
+          {
+            stepId: "s2",
+            result: "fail",
+            obtained: "API retornou 200 e devolveu os dados do usuário com o token expirado.",
+            evidence: ev("resposta_200.png", 151000),
+          },
+        ],
+      },
+    ],
+    createdAt: "2026-12-09T10:05:00.000Z",
+  },
+  {
+    id: "tc-104-3",
+    code: "CT-104-3",
+    title: "Token de chave antiga vale por 1 h",
+    expected: "Token assinado com a chave anterior é aceito até 1 h após a rotação",
+    steps: [],
+    executions: [
+      {
+        id: "ex-104-3-1",
+        number: 1,
+        executedAt: "12/12 · 16:32",
+        executedById: "ra",
+        environment: "Homologação",
+        version: "feat/tsk-104-autenticacao-jwt",
+        outcome: "pass",
+        results: [{ stepId: "main", result: "pass", evidence: ev("token_antigo_200.png", 133000) }],
+      },
+    ],
+    createdAt: "2026-12-09T10:10:00.000Z",
+  },
+  {
+    id: "tc-104-4",
+    code: "CT-104-4",
+    title: "Rotação automática a cada 24 h",
+    expected: "Nova chave publicada no JWKS e a anterior mantida na janela de transição",
+    steps: [],
+    executions: [
+      {
+        id: "ex-104-4-1",
+        number: 1,
+        executedAt: "12/12 · 17:05",
+        executedById: "ra",
+        environment: "Homologação",
+        version: "feat/tsk-104-autenticacao-jwt",
+        outcome: "fail",
+        bugTaskId: "tsk-110",
+        results: [
+          {
+            stepId: "main",
+            result: "fail",
+            obtained: "A chave anterior sumiu do JWKS logo após a rotação.",
+            evidence: ev("jwks_sem_chave_antiga.png", 97000),
+          },
+        ],
+      },
+    ],
+    createdAt: "2026-12-09T10:15:00.000Z",
+  },
+  {
+    id: "tc-104-5",
+    code: "CT-104-5",
+    title: "Refresh token renova a sessão",
+    expected: "Novo token emitido e o refresh token antigo invalidado",
+    steps: [],
+    executions: [],
+    createdAt: "2026-12-09T10:20:00.000Z",
+  },
+];
+
+/** Bugs abertos a partir das falhas dos casos de teste do TSK-104. */
+export const SEED_TEST_BUGS: Task[] = [
+  {
+    id: "tsk-109",
+    code: "TSK-109",
+    title: "Falha: Token expirado retorna 401",
+    description: [
+      "Encontrado em TSK-104 · CT-104-2 — Token expirado retorna 401",
+      "",
+      "Passos para reproduzir:",
+      "1. Fazer login e guardar o token emitido",
+      "2. Aguardar 15 min e chamar GET /me com o token",
+      "",
+      "Esperado: API retorna 401 Unauthorized",
+      "Obtido: API retornou 200 e devolveu os dados do usuário com o token expirado.",
+      "Ambiente: Homologação · Versão: feat/tsk-104-autenticacao-jwt",
+      "Evidência: login_ok.png, resposta_200.png",
+    ].join("\n"),
+    type: "bug",
+    priority: "high",
+    columnId: "todo",
+    assigneeId: "mc",
+    reviewerId: "cn",
+    qaId: "ra",
+    cycleId: "sprint-12",
+    dueDate: "16 de dez",
+    checklist: [],
+    foundIn: { taskId: "tsk-104", taskCode: "TSK-104", caseCode: "CT-104-2" },
+    activities: [
+      {
+        id: "act-bug-109",
+        actorId: "ra",
+        action: "abriu este bug a partir da falha em CT-104-2 (TSK-104)",
+        createdAt: "13 de dez · 09:40",
+      },
+    ],
+  },
+  {
+    id: "tsk-110",
+    code: "TSK-110",
+    title: "Falha: Rotação automática a cada 24 h",
+    description: [
+      "Encontrado em TSK-104 · CT-104-4 — Rotação automática a cada 24 h",
+      "",
+      "Esperado: Nova chave publicada no JWKS e a anterior mantida na janela de transição",
+      "Obtido: A chave anterior sumiu do JWKS logo após a rotação.",
+      "Ambiente: Homologação · Versão: feat/tsk-104-autenticacao-jwt",
+      "Evidência: jwks_sem_chave_antiga.png",
+    ].join("\n"),
+    type: "bug",
+    priority: "high",
+    columnId: "done",
+    assigneeId: "mc",
+    reviewerId: "cn",
+    qaId: "ra",
+    cycleId: "sprint-12",
+    dueDate: "13 de dez",
+    checklist: [],
+    foundIn: { taskId: "tsk-104", taskCode: "TSK-104", caseCode: "CT-104-4" },
+    activities: [
+      {
+        id: "act-bug-110",
+        actorId: "ra",
+        action: "abriu este bug a partir da falha em CT-104-4 (TSK-104)",
+        createdAt: "12 de dez · 17:05",
+      },
+    ],
+  },
+];
+
 export const INITIAL_TASKS: Task[] = [
   {
     id: "tsk-101",
@@ -245,6 +440,8 @@ export const INITIAL_TASKS: Task[] = [
     priority: "medium",
     columnId: "backlog",
     assigneeId: "cn",
+    reviewerId: "ra",
+    qaId: "dm",
     cycleId: "sprint-13",
     dueDate: "22 de dez",
     checklist: [
@@ -264,6 +461,8 @@ export const INITIAL_TASKS: Task[] = [
     size: "M",
     columnId: "backlog",
     assigneeId: "ra",
+    reviewerId: "dm",
+    qaId: "mc",
     cycleId: "sprint-12",
     dueDate: "18 de dez",
     checklist: [
@@ -283,6 +482,8 @@ export const INITIAL_TASKS: Task[] = [
     size: "M",
     columnId: "todo",
     assigneeId: "dm",
+    reviewerId: "mc",
+    qaId: "cn",
     cycleId: "sprint-12",
     dueDate: "18 de dez",
     checklist: [
@@ -300,11 +501,20 @@ export const INITIAL_TASKS: Task[] = [
     type: "feature",
     priority: "high",
     size: "G",
-    columnId: "in_progress",
+    columnId: "qa",
     assigneeId: "mc",
+    reviewerId: "cn",
+    qaId: "ra",
     cycleId: "sprint-12",
     dueDate: "15 de dez",
     branch: "feat/tsk-104-autenticacao-jwt",
+    testCases: SEED_TEST_CASES_TSK104,
+    blocked: {
+      reasonType: "dependency",
+      blockingTaskId: "tsk-109",
+      note: "Aguardando correção de TSK-109",
+      blockedAt: "13 de dez · 09:40",
+    },
     checklist: [
       { id: "c1", label: "Publicar endpoint /.well-known/jwks.json", done: true },
       { id: "c2", label: "Implementar rotação automática de kid", done: true },
@@ -345,6 +555,8 @@ export const INITIAL_TASKS: Task[] = [
     priority: "urgent",
     columnId: "in_progress",
     assigneeId: "ra",
+    reviewerId: "dm",
+    qaId: "mc",
     cycleId: "sprint-12",
     dueDate: "14 de dez",
     branch: "fix/tsk-105-erro-webhook-github",
@@ -364,6 +576,8 @@ export const INITIAL_TASKS: Task[] = [
     priority: "medium",
     columnId: "code_review",
     assigneeId: "dm",
+    reviewerId: "mc",
+    qaId: "cn",
     cycleId: "sprint-12",
     dueDate: "12 de dez",
     branch: "feat/tsk-106-metricas-latencia",
@@ -409,6 +623,8 @@ export const INITIAL_TASKS: Task[] = [
     priority: "low",
     columnId: "code_review",
     assigneeId: "mc",
+    reviewerId: "cn",
+    qaId: "ra",
     cycleId: "sprint-12",
     dueDate: "19 de dez",
     branch: "refactor/tsk-107-service-notificacoes",
@@ -436,6 +652,8 @@ export const INITIAL_TASKS: Task[] = [
     priority: "high",
     columnId: "done",
     assigneeId: "ra",
+    reviewerId: "dm",
+    qaId: "mc",
     cycleId: "sprint-12",
     dueDate: "09 de dez",
     branch: "fix/tsk-108-respostas-erro-api",
@@ -450,6 +668,7 @@ export const INITIAL_TASKS: Task[] = [
       { id: "c3", label: "Atualizar especificação OpenAPI", done: true },
     ],
   },
+  ...SEED_TEST_BUGS,
 ];
 
 export const GITHUB_TRIGGER_META: Record<
@@ -588,6 +807,15 @@ export const INITIAL_AUTOMATIONS: AutomationRule[] = [
     enabled: true,
   },
   {
+    id: "auto-pr-approved",
+    triggerType: "pr_approved",
+    trigger: GITHUB_TRIGGER_META.pr_approved.label,
+    description:
+      "Quando o code review aprova o PR, o card vai para Em Teste para o QA testar antes do merge.",
+    targetColumn: "qa",
+    enabled: true,
+  },
+  {
     id: "auto-pr-merge",
     triggerType: "pr_merged",
     trigger: GITHUB_TRIGGER_META.pr_merged.label,
@@ -611,6 +839,8 @@ export const PROJECT_SEED_TASKS: Record<string, Task[]> = {
       size: "G",
       columnId: "in_progress",
       assigneeId: "mc",
+      reviewerId: "cn",
+      qaId: "ra",
       dueDate: "19 de dez",
       branch: "feat/web-001-graficos-lead-time",
       checklist: [
@@ -629,6 +859,8 @@ export const PROJECT_SEED_TASKS: Record<string, Task[]> = {
       size: "P",
       columnId: "code_review",
       assigneeId: "cn",
+      reviewerId: "ra",
+      qaId: "dm",
       dueDate: "16 de dez",
       branch: "chore/web-002-contraste-tema-claro",
       pr: { number: 18, status: "open", title: "chore(WEB-002): melhorar contraste no tema claro" },
@@ -647,6 +879,8 @@ export const PROJECT_SEED_TASKS: Record<string, Task[]> = {
       priority: "medium",
       columnId: "backlog",
       assigneeId: "dm",
+      reviewerId: "mc",
+      qaId: "cn",
       dueDate: "28 de dez",
       checklist: [
         { id: "c1", label: "Desenhar UX do seletor de filtros salvos", done: false },
@@ -665,6 +899,8 @@ export const PROJECT_SEED_TASKS: Record<string, Task[]> = {
       size: "M",
       columnId: "in_progress",
       assigneeId: "ra",
+      reviewerId: "dm",
+      qaId: "mc",
       dueDate: "17 de dez",
       branch: "feat/mob-001-push-review",
       checklist: [
@@ -683,6 +919,8 @@ export const PROJECT_SEED_TASKS: Record<string, Task[]> = {
       size: "G",
       columnId: "todo",
       assigneeId: "mc",
+      reviewerId: "cn",
+      qaId: "ra",
       dueDate: "29 de dez",
       checklist: [
         { id: "c1", label: "Configurar cache persistente", done: false },

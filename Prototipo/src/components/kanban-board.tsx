@@ -40,6 +40,8 @@ import {
   INITIAL_WEBHOOK_LOGS,
   PROJECT_LIST,
   PROJECT_SEED_TASKS,
+  SEED_TEST_BUGS,
+  SEED_TEST_CASES_TSK104,
 } from "../data/initial-data";
 import {
   ArrowLeftIcon,
@@ -93,6 +95,12 @@ import { SaasBackoffice } from "./saas-backoffice";
 import { LoginScreen } from "./login-screen";
 import { checkRefinementGate } from "../utils/readiness";
 import {
+  TEST_COLUMN_ID,
+  checkTestGate,
+  summarizeTests,
+} from "../utils/testing";
+import type { BugDraft } from "./test-cases-section";
+import {
   getNextTaskCode,
   renumberTasksWithConfig,
   sanitizePrefix,
@@ -119,23 +127,129 @@ const ADMIN_AUDIT_KEY = "kroma-admin-audit-v1";
 const THEME_KEY = "kroma-theme-v1";
 const DENSITY_KEY = "kroma-density-v1";
 
+const SEED_TESTS_FLAG = "kroma-seed-tests-v1";
+
+/**
+ * Migração (roda uma vez): quadros salvos antes dos casos de teste recebem os
+ * exemplos do TSK-104 e os bugs gerados pelas falhas. Mantém os casos que a
+ * pessoa já criou e não sobrescreve nenhuma demanda existente.
+ */
+function withSeedTestCases(
+  map: Record<string, Task[]>,
+): Record<string, Task[]> {
+  const projectId = "core-platform-api";
+  const list = map[projectId];
+  if (!list || list === PROJECT_SEED_TASKS[projectId]) return map;
+  try {
+    if (window.localStorage.getItem(SEED_TESTS_FLAG)) return map;
+  } catch {
+    // segue sem a marca
+  }
+  const target = list.find((t) => t.id === "tsk-104" || t.code === "TSK-104");
+  if (!target) return map;
+  const existingCases = target.testCases ?? [];
+  if (existingCases.some((tc) => tc.id.startsWith("tc-104-"))) return map;
+
+  // Bugs de exemplo: pula se o id já existe; se o código estiver em uso, usa o próximo livre.
+  const usedCodes = new Set(list.map((t) => t.code));
+  const usedNumbers = list
+    .map((t) => Number.parseInt(t.code.split("-").pop() ?? "", 10))
+    .filter((n) => !Number.isNaN(n));
+  let nextNumber = Math.max(0, ...usedNumbers) + 1;
+  const bugs = SEED_TEST_BUGS.filter((bug) => !list.some((t) => t.id === bug.id)).map(
+    (bug) => {
+      let code = bug.code;
+      if (usedCodes.has(code)) {
+        const prefix = bug.code.split("-")[0];
+        do {
+          code = `${prefix}-${String(nextNumber++).padStart(3, "0")}`;
+        } while (usedCodes.has(code));
+      }
+      usedCodes.add(code);
+      return code === bug.code ? bug : { ...bug, code };
+    },
+  );
+  const renamed = new Map(bugs.map((b) => [b.id, b.code]));
+
+  // Casos de exemplo: códigos CT-<número da demanda>-N sem repetir os que a pessoa já criou.
+  const taskNumber = target.code.split("-").pop() ?? "104";
+  const usedCaseNumbers = new Set(
+    existingCases.map((tc) => Number.parseInt(tc.code.split("-").pop() ?? "", 10)),
+  );
+  let caseNumber = 1;
+  const seedCases = SEED_TEST_CASES_TSK104.map((tc) => {
+    while (usedCaseNumbers.has(caseNumber)) caseNumber += 1;
+    usedCaseNumbers.add(caseNumber);
+    return { ...tc, code: `CT-${taskNumber}-${caseNumber++}` };
+  });
+  // O selo "Bug de … · falha em CT-…" acompanha o código final de cada caso.
+  const caseCodeByBug = new Map<string, string>();
+  for (const tc of seedCases) {
+    for (const ex of tc.executions) {
+      if (ex.bugTaskId) caseCodeByBug.set(ex.bugTaskId, tc.code);
+    }
+  }
+  const linkedBugs = bugs.map((bug) =>
+    bug.foundIn && caseCodeByBug.has(bug.id)
+      ? {
+          ...bug,
+          foundIn: {
+            ...bug.foundIn,
+            taskCode: target.code,
+            caseCode: caseCodeByBug.get(bug.id) as string,
+          },
+        }
+      : bug,
+  );
+
+  try {
+    window.localStorage.setItem(SEED_TESTS_FLAG, "1");
+  } catch {
+    // sem armazenamento: os exemplos só valem nesta sessão
+  }
+  return {
+    ...map,
+    [projectId]: [
+      ...list.map((t) =>
+        t.id === target.id
+          ? {
+              ...t,
+              testCases: [...seedCases, ...existingCases],
+              blocked:
+                t.blocked ??
+                (renamed.has("tsk-109")
+                  ? {
+                      reasonType: "dependency" as const,
+                      blockingTaskId: "tsk-109",
+                      note: `Aguardando correção de ${renamed.get("tsk-109")}`,
+                      blockedAt: "13 de dez · 09:40",
+                    }
+                  : undefined),
+            }
+          : t,
+      ),
+      ...linkedBugs,
+    ],
+  };
+}
+
 function loadInitialProjectTasks(): Record<string, Task[]> {
   try {
     const rawMap = window.localStorage.getItem(PROJECT_TASKS_KEY);
     if (rawMap) {
       const parsed = JSON.parse(rawMap) as Record<string, Task[]>;
       if (parsed && typeof parsed === "object") {
-        return { ...PROJECT_SEED_TASKS, ...parsed };
+        return withSeedTestCases({ ...PROJECT_SEED_TASKS, ...parsed });
       }
     }
     const legacy = window.localStorage.getItem(STORAGE_KEY);
     if (legacy) {
       const parsedLegacy = JSON.parse(legacy) as Task[];
       if (Array.isArray(parsedLegacy)) {
-        return {
+        return withSeedTestCases({
           ...PROJECT_SEED_TASKS,
           "core-platform-api": parsedLegacy,
-        };
+        });
       }
     }
   } catch {
@@ -149,7 +263,26 @@ function loadInitialColumns(): ColumnDef[] {
     const raw = window.localStorage.getItem(COLUMNS_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as ColumnDef[];
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        // A raia de teste se chamava "Em QA" na primeira versão desta branch.
+        const renamed = parsed.map((col) =>
+          col.id === "qa" && col.title === "Em QA" ? { ...col, title: "Em Teste" } : col,
+        );
+        if (renamed.some((col, i) => col !== parsed[i])) return renamed;
+        // Migração: quadros salvos antes da etapa de teste ganham "Em Teste" logo após o Code Review.
+        const reviewIdx = parsed.findIndex((col) => col.id === "code_review");
+        if (reviewIdx >= 0 && !parsed.some((col) => col.id === "qa")) {
+          const qaColumn = COLUMNS.find((col) => col.id === "qa");
+          if (qaColumn) {
+            return [
+              ...parsed.slice(0, reviewIdx + 1),
+              qaColumn,
+              ...parsed.slice(reviewIdx + 1),
+            ];
+          }
+        }
+        return parsed;
+      }
     }
   } catch {
     // fallback to default columns
@@ -167,6 +300,14 @@ function loadInitialAutomations(): AutomationRule[] {
         parsed.length > 0 &&
         parsed.every((r) => Boolean(r.triggerType))
       ) {
+        // Migração: inclui a regra "PR aprovado → Em Teste" se ainda não existir.
+        const hasApprovedRule = parsed.some((r) => r.triggerType === "pr_approved");
+        const approvedRule = INITIAL_AUTOMATIONS.find((r) => r.id === "auto-pr-approved");
+        if (!hasApprovedRule && approvedRule && loadInitialColumns().some((col) => col.id === "qa")) {
+          const mergeIdx = parsed.findIndex((r) => r.triggerType === "pr_merged");
+          const at = mergeIdx >= 0 ? mergeIdx : parsed.length;
+          return [...parsed.slice(0, at), approvedRule, ...parsed.slice(at)];
+        }
         return parsed;
       }
     }
@@ -918,7 +1059,12 @@ export function KanbanBoard() {
       if (typeFilter !== "all" && task.type !== typeFilter) return false;
       if (priorityFilter !== "all" && task.priority !== priorityFilter)
         return false;
-      if (assigneeFilter !== "all" && task.assigneeId !== assigneeFilter)
+      if (
+        assigneeFilter !== "all" &&
+        task.assigneeId !== assigneeFilter &&
+        task.reviewerId !== assigneeFilter &&
+        task.qaId !== assigneeFilter
+      )
         return false;
       if (cyclesEnabled && cycleFilter !== "all") {
         if (cycleFilter === "none" && task.cycleId) return false;
@@ -994,6 +1140,11 @@ export function KanbanBoard() {
       );
       return;
     }
+    const testGate = checkTestGate(task, targetColumn, columns, tasks);
+    if (!testGate.allowed) {
+      showGateNotice(testGate.message, task.id);
+      return;
+    }
 
     const entry = createMoveActivity(task.columnId, targetColumn);
     setTasks((current) =>
@@ -1030,6 +1181,11 @@ export function KanbanBoard() {
         `${moving.code} precisa concluir o refinamento antes de ir para ${gate.targetTitle}. Falta: ${gate.missing.join(", ")}.`,
         moving.id,
       );
+      return;
+    }
+    const testGate = checkTestGate(moving, targetColumnId, columns, tasks);
+    if (!testGate.allowed) {
+      showGateNotice(testGate.message, moving.id);
       return;
     }
 
@@ -1107,6 +1263,11 @@ export function KanbanBoard() {
           );
           return;
         }
+        const testGate = checkTestGate(existing, patch.columnId, columns, tasks);
+        if (!testGate.allowed) {
+          showGateNotice(testGate.message, existing.id);
+          return;
+        }
         if (existing.columnId !== patch.columnId) {
           moveEntry = createMoveActivity(existing.columnId, patch.columnId);
         }
@@ -1143,7 +1304,10 @@ export function KanbanBoard() {
             refinementConfig,
             childTasksByParentId.get(task.id)?.length ?? 0,
           );
-          if (!gate.allowed) {
+          if (
+            !gate.allowed ||
+            !checkTestGate(task, patch.columnId, columns, current).allowed
+          ) {
             blockedCount += 1;
             const { columnId: _ignored, ...rest } = patch;
             return { ...task, ...rest };
@@ -1160,7 +1324,7 @@ export function KanbanBoard() {
           blockedCount === 1
             ? "demanda permaneceu"
             : "demandas permaneceram"
-        } em ${firstColTitle} por ainda não estar(em) com o refinamento pronto.`,
+        } fora da raia escolhida: refinamento incompleto (${firstColTitle}) ou casos de teste pendentes.`,
       );
     }
   }
@@ -1223,6 +1387,52 @@ export function KanbanBoard() {
     setTasks((current) => [...current, newTask]);
   }
 
+  /** Bug aberto pelo QA a partir de uma falha de caso de teste. */
+  function handleCreateBugFromTest(
+    origin: Task,
+    draft: BugDraft,
+  ): { id: string; code: string } {
+    const code = getNextTaskCode(tasks, namingConfig);
+    const id = `${code.toLowerCase()}-${Date.now()}`;
+    const bugType =
+      taskTypes.find((t) => t.id === "bug")?.id ?? taskTypes[0]?.id ?? "bug";
+    const startColumn =
+      columns.find((c) => c.id === "todo")?.id ??
+      columns[1]?.id ??
+      columns[0]?.id ??
+      "todo";
+    const bug: Task = {
+      id,
+      code,
+      title: draft.title,
+      description: draft.description,
+      type: bugType,
+      priority: draft.priority,
+      columnId: startColumn,
+      assigneeId: draft.assigneeId,
+      reviewerId: origin.reviewerId,
+      qaId: origin.qaId,
+      cycleId: origin.cycleId,
+      dueDate: origin.dueDate,
+      checklist: [],
+      foundIn: {
+        taskId: origin.id,
+        taskCode: origin.code,
+        caseCode: draft.caseCode,
+      },
+      activities: [
+        {
+          id: `act-${Date.now()}`,
+          actorId: currentUser.id,
+          action: `abriu este bug a partir da falha em ${draft.caseCode} (${origin.code})`,
+          createdAt: formatActivityTime(),
+        },
+      ],
+    };
+    setTasks((current) => [...current, bug]);
+    return { id, code };
+  }
+
   function handleCreateSubtask(
     parentTask: Task,
     title: string,
@@ -1241,6 +1451,8 @@ export function KanbanBoard() {
       priority: parentTask.priority,
       columnId: done ? doneColId : todoColId,
       assigneeId: parentTask.assigneeId,
+      reviewerId: parentTask.reviewerId,
+      qaId: parentTask.qaId,
       cycleId: parentTask.cycleId,
       parentId: parentTask.id,
       dueDate: parentTask.dueDate,
@@ -1508,7 +1720,18 @@ export function KanbanBoard() {
       onConfirm: () => {
         setTasks((current) =>
           current.map((t) =>
-            t.assigneeId === memberId ? { ...t, assigneeId: fallback.id } : t,
+            t.assigneeId === memberId ||
+            t.reviewerId === memberId ||
+            t.qaId === memberId
+              ? {
+                  ...t,
+                  assigneeId:
+                    t.assigneeId === memberId ? fallback.id : t.assigneeId,
+                  reviewerId:
+                    t.reviewerId === memberId ? undefined : t.reviewerId,
+                  qaId: t.qaId === memberId ? undefined : t.qaId,
+                }
+              : t,
           ),
         );
         setAssignees((current) => current.filter((a) => a.id !== memberId));
@@ -2833,6 +3056,25 @@ export function KanbanBoard() {
                               <TaskCard
                                 task={task}
                                 assignee={assigneesById.get(task.assigneeId)}
+                                reviewer={
+                                  task.reviewerId
+                                    ? assigneesById.get(task.reviewerId)
+                                    : undefined
+                                }
+                                qa={
+                                  task.qaId
+                                    ? assigneesById.get(task.qaId)
+                                    : undefined
+                                }
+                                testSummary={
+                                  task.columnId === TEST_COLUMN_ID
+                                    ? summarizeTests(
+                                        task,
+                                        tasks,
+                                        columns[columns.length - 1]?.id,
+                                      )
+                                    : null
+                                }
                                 taskTypes={taskTypes}
                                 priorities={priorities}
                                 childTasks={
@@ -3327,6 +3569,7 @@ export function KanbanBoard() {
           onChangeChildAssignee={(childId, assigneeId) =>
             handlePatchTask(childId, { assigneeId })
           }
+          onCreateBugFromTest={handleCreateBugFromTest}
         />
       )}
 

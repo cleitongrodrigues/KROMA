@@ -19,8 +19,10 @@ import {
   ImprovementTypeIcon,
   MessageSquareIcon,
   RefactorTypeIcon,
+  FlaskIcon,
 } from "./icons";
 import { UserAvatar } from "./user-avatar";
+import type { TestSummary } from "../utils/testing";
 
 export function TaskTypeBadgeIcon({
   type,
@@ -131,7 +133,14 @@ export function PrioritySignal({
 
 interface TaskCardProps {
   task: Task;
+  /** Dev */
   assignee?: Assignee;
+  /** Code review (antes do QA) */
+  reviewer?: Assignee;
+  /** QA (depois do code review) */
+  qa?: Assignee;
+  /** Progresso dos casos de teste — só enviado quando o card está na raia de teste. */
+  testSummary?: TestSummary | null;
   taskTypes?: TaskTypeDef[];
   priorities?: PriorityDef[];
   childTasks?: Task[];
@@ -155,6 +164,9 @@ interface TaskCardProps {
 export function TaskCard({
   task,
   assignee,
+  reviewer,
+  qa,
+  testSummary,
   taskTypes,
   priorities,
   childTasks = [],
@@ -176,6 +188,13 @@ export function TaskCard({
     task.checklist.filter((item) => item.done).length +
     childTasks.filter((c) => c.columnId === doneColId).length;
   const totalCount = task.checklist.length + childTasks.length;
+
+  // Ordem do fluxo: quem desenvolve → quem revisa o código → quem testa.
+  const roleSlots = [
+    { key: "dev", label: "Dev", user: assignee },
+    { key: "review", label: "Review", user: reviewer },
+    { key: "qa", label: "QA", user: qa },
+  ];
 
   return (
     <article
@@ -217,6 +236,15 @@ export function TaskCard({
 
       <h3 className="task-title">{task.title}</h3>
 
+      {task.foundIn && (
+        <span
+          className="task-bug-origin"
+          title={`Bug aberto a partir da falha em ${task.foundIn.caseCode}`}
+        >
+          Bug de <b>{task.foundIn.taskCode}</b> · falha em {task.foundIn.caseCode}
+        </span>
+      )}
+
       {task.blocked && (
         <div
           className="task-blocked-pill"
@@ -235,6 +263,37 @@ export function TaskCard({
           </span>
         </div>
       )}
+
+      <div
+        className={`task-roles${compact ? " is-compact" : ""}`}
+        aria-label="Papéis: Dev, Code review e QA"
+      >
+        {roleSlots.map((slot) => {
+          const label = slot.user
+            ? `${slot.label}: ${slot.user.name}`
+            : `${slot.label}: não definido`;
+          return (
+            <span
+              key={slot.key}
+              className={`task-role${slot.user ? "" : " is-empty"}`}
+              title={label}
+            >
+              {slot.user ? (
+                <UserAvatar
+                  user={slot.user}
+                  className="task-avatar task-role-avatar"
+                  title={label}
+                />
+              ) : (
+                <span className="task-avatar task-role-avatar is-empty" aria-hidden="true">
+                  —
+                </span>
+              )}
+              <span className="task-role-label">{slot.label}</span>
+            </span>
+          );
+        })}
+      </div>
 
       <div className="task-card-footer">
         <div className="task-meta-left">
@@ -268,6 +327,33 @@ export function TaskCard({
               <span>0/0</span>
             </span>
           )}
+          {testSummary && (
+            <span
+              className={`task-meta-item task-tests-meta tests-${
+                testSummary.total === 0
+                  ? "warning"
+                  : testSummary.failed
+                    ? "danger"
+                    : testSummary.fixed || testSummary.impeded
+                      ? "warning"
+                      : testSummary.done === testSummary.total
+                        ? "success"
+                        : "neutral"
+              }`}
+              title={
+                testSummary.total === 0
+                  ? "Sem casos de teste — o QA precisa criar"
+                  : `Casos de teste: ${testSummary.done} concluídos, ${testSummary.failed} falharam, ${testSummary.fixed} a retestar, ${testSummary.impeded} impedidos, ${testSummary.pending} pendentes`
+              }
+            >
+              <FlaskIcon size={12} />
+              <span>
+                {testSummary.total === 0
+                  ? "0"
+                  : `${testSummary.done}/${testSummary.total}`}
+              </span>
+            </span>
+          )}
           {!compact && (
             <span className="task-meta-item">
               <CalendarIcon size={12} />
@@ -287,20 +373,6 @@ export function TaskCard({
           )}
         </div>
 
-        {assignee && (
-          <div
-            className="task-assignee-inline"
-            title={`${assignee.name} · ${assignee.role}`}
-          >
-            <span className="task-assignee-name">
-              {assignee.name.split(" ")[0]}
-            </span>
-            <UserAvatar
-              user={assignee}
-              title={`${assignee.name} · ${assignee.role}`}
-            />
-          </div>
-        )}
       </div>
 
       {subtasksExpanded && totalCount > 0 && (

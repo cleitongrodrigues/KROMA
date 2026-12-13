@@ -66,7 +66,13 @@ export function CreatePrModal({
   const reviewerCandidates = assignees.filter((a) => a.id !== currentUser.id);
   const selectableReviewers =
     reviewerCandidates.length > 0 ? reviewerCandidates : assignees;
-  const [reviewerId, setReviewerId] = useState<string>("");
+  // Já vem preenchido com o code review definido na demanda.
+  const [reviewerId, setReviewerId] = useState<string>(() =>
+    task.reviewerId &&
+    selectableReviewers.some((person) => person.id === task.reviewerId)
+      ? task.reviewerId
+      : "",
+  );
   const [isDraft, setIsDraft] = useState(true);
   const [signed, setSigned] = useState(true);
 

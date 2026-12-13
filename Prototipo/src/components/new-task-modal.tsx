@@ -67,6 +67,8 @@ export function NewTaskModal({
       : (columns[0]?.id ?? "backlog"),
   );
   const [assigneeId, setAssigneeId] = useState(assignees[0]?.id ?? "mc");
+  const [reviewerId, setReviewerId] = useState("");
+  const [qaId, setQaId] = useState("");
   const [dueDateIso, setDueDateIso] = useState("2026-12-24");
   const [branch, setBranch] = useState("");
 
@@ -95,6 +97,8 @@ export function NewTaskModal({
       size: size || undefined,
       columnId,
       assigneeId,
+      reviewerId: reviewerId || undefined,
+      qaId: qaId || undefined,
       cycleId: cyclesEnabled && cycleId ? cycleId : undefined,
       dueDate: dueDateIso ? formatDueDateLabel(dueDateIso) : "Sem data",
       branch: branch.trim() || undefined,
@@ -200,7 +204,7 @@ export function NewTaskModal({
             </label>
 
             <label className="drawer-field">
-              <span>Responsável</span>
+              <span>Dev</span>
               <select
                 value={assigneeId}
                 onChange={(e) => setAssigneeId(e.target.value)}
@@ -210,6 +214,39 @@ export function NewTaskModal({
                     {person.name}
                   </option>
                 ))}
+              </select>
+            </label>
+          </div>
+
+          <div className="drawer-meta-grid">
+            <label className="drawer-field">
+              <span>Code review</span>
+              <select
+                value={reviewerId}
+                onChange={(e) => setReviewerId(e.target.value)}
+              >
+                <option value="">Definir depois</option>
+                {assignees
+                  .filter((person) => person.id !== assigneeId)
+                  .map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+
+            <label className="drawer-field">
+              <span>QA</span>
+              <select value={qaId} onChange={(e) => setQaId(e.target.value)}>
+                <option value="">Definir depois</option>
+                {assignees
+                  .filter((person) => person.id !== assigneeId)
+                  .map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.name}
+                    </option>
+                  ))}
               </select>
             </label>
           </div>
