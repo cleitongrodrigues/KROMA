@@ -6,4 +6,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Kroma.Domain\Kroma.Domain.csproj" />
+  </ItemGroup>
+
 </Project>
