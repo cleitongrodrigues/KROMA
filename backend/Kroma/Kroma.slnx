@@ -1,1 +1,6 @@
-<Solution />
+<Solution>
+  <Project Path="Kroma.API/Kroma.API.csproj" />
+  <Project Path="Kroma.Application/Kroma.Application.csproj" />
+  <Project Path="Kroma.Domain/Kroma.Domain.csproj" />
+  <Project Path="Kroma.Infra/Kroma.Infra.csproj" />
+</Solution>
