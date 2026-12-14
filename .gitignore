@@ -1,4 +1,28 @@
+# Node / Vite / Next.js
 node_modules/
 dist/
 .tanstack/
 .vite/
+.next/
+out/
+
+# Visual Studio / .NET
+.vs/
+bin/
+obj/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+*.log
+
+# Segredos e variáveis locais
+.env
+.env.local
+.env.*.local
+appsettings.Local.json
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
