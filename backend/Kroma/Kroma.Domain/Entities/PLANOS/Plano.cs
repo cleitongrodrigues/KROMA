@@ -1,4 +1,4 @@
-﻿using Kroma.Domain.Entities.Base;
+using Kroma.Domain.Entities.Base;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -31,5 +31,29 @@ namespace Kroma.Domain.Entities.Planos
         }
 
         protected Plano() { }
+
+        // Atualiza os dados do plano com os valores fornecidos
+        public void Atualizar(
+            string  codigoPlano,
+            string  nomePlano,
+            decimal valorMensalidade,
+            int     totalLimiteUsuarios,
+            int     totalLimiteProjetos,
+            bool    snAtivo)
+        {
+            CodigoPlano         = codigoPlano;
+            NomePlano           = nomePlano;
+            ValorMensalidade    = valorMensalidade;
+            TotalLimiteUsuarios = totalLimiteUsuarios;
+            TotalLimiteProjetos = totalLimiteProjetos;
+            SN_Ativo            = snAtivo;
+            AtualizarDataAlteracao();
+        }
+
+        public void Inativar()
+        {
+            SN_Ativo = false;
+            AtualizarDataAlteracao();
+        }
     }
 }
