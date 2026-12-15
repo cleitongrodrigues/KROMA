@@ -13,17 +13,17 @@ namespace Kroma.Domain.Entities.PerfisAcesso
         public bool SN_Sistema { get; private set; }
         public bool SN_Ativo { get; private set; }
 
-        public PerfilAcesso (string codigoPerfil,
-                             string nomePerfil,
+        public PerfilAcesso (string  codigoPerfil,
+                             string  nomePerfil,
                              string? descricaoPerfil,
-                             bool sn_sistema,
-                             bool sn_ativo)
+                             bool    sn_sistema,
+                             bool    sn_ativo)
         {
-            CodigoPerfil = codigoPerfil;
-            NomePerfil = nomePerfil;
+            CodigoPerfil    = codigoPerfil;
+            NomePerfil      = nomePerfil;
             DescricaoPerfil = descricaoPerfil;
-            SN_Sistema = sn_sistema;
-            SN_Ativo = sn_ativo;
+            SN_Sistema      = sn_sistema;
+            SN_Ativo        = sn_ativo;
         }
 
         protected PerfilAcesso() {  }

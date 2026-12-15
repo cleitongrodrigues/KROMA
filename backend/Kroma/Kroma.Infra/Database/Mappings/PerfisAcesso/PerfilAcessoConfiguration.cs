@@ -48,52 +48,6 @@ namespace Kroma.Infra.Database.Mappings.PerfisAcesso
 
             builder.Property(p => p.DataAlteracao);
 
-            builder.HasData(
-                new
-                {
-                    Id = 1,
-                    CodigoPerfil = "master",
-                    NomePerfil = "Master",
-                    DescricaoPerfil = "Acesso total ao sistema",
-                    SN_Sistema = true,
-                    SN_Ativo = true,
-                    DataCriacao = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-                },
-
-                new
-                {
-                    Id = 2,
-                    CodigoPerfil = "admin",
-                    NomePerfil = "Admin",
-                    DescricaoPerfil = "Administra a organização e os projetos",
-                    SN_Sistema = true,
-                    SN_Ativo = true,
-                    DataCriacao = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-                },
-
-                new
-                {
-                    Id = 3,
-                    CodigoPerfil = "member",
-                    NomePerfil = "Member",
-                    DescricaoPerfil = "Trabalha nos projetos em que participa",
-                    SN_Sistema = true,
-                    SN_Ativo = true,
-                    DataCriacao = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-                },
-
-                new
-                {
-                    Id = 4,
-                    CodigoPerfil = "viewer",
-                    NomePerfil = "Viewer",
-                    DescricaoPerfil = "Apenas visualiza",
-                    SN_Sistema = true,
-                    SN_Ativo = true,
-                    DataCriacao = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-                }
-            );
-
         }
     }
 }
