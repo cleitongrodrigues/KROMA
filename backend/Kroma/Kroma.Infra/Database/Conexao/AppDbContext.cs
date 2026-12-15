@@ -1,4 +1,5 @@
-﻿using Kroma.Domain.Entities.Planos;
+﻿using Kroma.Domain.Entities.PerfisAcesso;
+using Kroma.Domain.Entities.Planos;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
@@ -28,5 +29,6 @@ namespace Kroma.Infra.Database.Conexao
         }
 
         public DbSet<Plano> Planos => Set<Plano>();
+        public DbSet<PerfilAcesso> PerfisAcesso => Set<PerfilAcesso>();
     }
 }
