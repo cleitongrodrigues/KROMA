@@ -36,3 +36,16 @@ Retain qualifying friction even if it is later fixed or worked around; record th
 Before the final response, run one reporting pass. If candidates remain, run `npx --no-install next internal agent-feedback-instructions` once from the directory whose `package.json` declares `next` without piping or truncating its output. Follow its output or error guidance. If a network sandbox blocks it, retry with network access; if it still returns no output, continue normally.
 
 <!-- END:nextjs-agent-feedback -->
+
+## Regras do Projeto KROMA (Front-end)
+
+Antes de criar ou editar qualquer tela, página ou componente em `frontend/kroma/`, siga obrigatoriamente estas regras:
+
+1. **Consultar o Design System:** leia sempre `../../Demandas/Design/design_system.md` para seguir fielmente a paleta de cores (Dark padrão + Light), tipografia (`Inter`), botões, inputs, selects, tabelas, modais e responsividade.
+2. **CSS puro (sem Tailwind):** não instalar nem usar classes do Tailwind. Utilize os tokens CSS definidos em `app/globals.css`.
+3. **Classes CSS em português:** toda nova classe CSS deve ser escrita em português, em `kebab-case` e sem acentos (ex.: `.botao-primario`, `.cartao-painel`, `.tabela-kroma`, `.modal-detalhes`).
+4. **Reaproveitar componentes base:** sempre reutilize os componentes de `components/ui/` (`Botao`, `CampoTexto`, `Seletor`, `Cartao`, `Tabela`, `Modal`, `ModalConfirmacao`, `Toast`) e o cliente HTTP de `services/api.ts`.
+5. **Boas práticas de UX do KROMA:**
+   - Nunca usar `backdrop-filter` em overlays de modais (evita lentidão no mouse).
+   - Toda ação destrutiva (exclusão/limpeza) deve abrir `ModalConfirmacao` e exibir `Toast` após a confirmação.
+   - Em componentes interativos (`useState`, `useEffect`, `onClick`, `onChange`), adicionar `"use client";` na primeira linha.
