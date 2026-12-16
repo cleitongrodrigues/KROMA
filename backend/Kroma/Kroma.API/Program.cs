@@ -1,8 +1,12 @@
 using Kroma.Application.Interfaces.Planos.Services;
+using Kroma.Application.Interfaces.PerfisAcesso.Services;
 using Kroma.Application.Services.Planos.Services;
+using Kroma.Application.Services.PerfisAcesso;
 using Kroma.Domain.Interfaces.Planos.Repositories;
+using Kroma.Domain.Interfaces.PerfisAcesso.Repositories;
 using Kroma.Infra.Database.Conexao;
 using Kroma.Infra.Repositories.Planos;
+using Kroma.Infra.Repositories.PerfisAcesso;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +27,9 @@ builder.Services.AddHealthChecks()
 
 builder.Services.AddScoped<IPlanoRepository, PlanoRepository>();
 builder.Services.AddScoped<IPlanoService, PlanoService>();
+
+builder.Services.AddScoped<IPerfilAcessoRepository, PerfilAcessoRepository>();
+builder.Services.AddScoped<IPerfilAcessoService, PerfilAcessoService>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();

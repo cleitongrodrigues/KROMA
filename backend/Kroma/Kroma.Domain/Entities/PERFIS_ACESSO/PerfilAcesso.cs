@@ -27,5 +27,23 @@ namespace Kroma.Domain.Entities.PerfisAcesso
         }
 
         protected PerfilAcesso() {  }
+
+        public void Atualizar(string  codigoPerfil,
+                              string  nomePerfil,
+                              string? descricaoPerfil,
+                              bool    snAtivo)
+        {
+            CodigoPerfil    = codigoPerfil;
+            NomePerfil      = nomePerfil;
+            DescricaoPerfil = descricaoPerfil;
+            SN_Ativo        = snAtivo;
+            AtualizarDataAlteracao();
+        }
+
+        public void Inativar()
+        {
+            SN_Ativo = false;
+            AtualizarDataAlteracao();
+        }
     }
 }
