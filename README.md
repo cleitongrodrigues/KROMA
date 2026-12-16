@@ -52,3 +52,11 @@ cd Prototipo
 npm run build
 npm run preview
 ```
+
+## Trabalhando com Agentes de IA
+
+O repositório já possui regras e especialistas configurados para **Antigravity** e **VS Code** (`AGENTS.md`, `.github/copilot-instructions.md` e `.agents/skills/`):
+
+- **Uso normal:** basta pedir a tarefa no chat (ex.: *"Faça a Tarefa 10"* ou *"Crie a tela de Planos"*). O agente ativa automaticamente o especialista certo (`kroma-frontend`, `kroma-backend` ou `kroma-revisor`) sob demanda.
+- **`/teamwork`:** digite `/teamwork` antes do pedido quando a demanda for grande ou envolver várias áreas ao mesmo tempo (ex.: back-end + front-end + revisão). O agente principal coordena múltiplos agentes trabalhando em paralelo.
+- **`/plan`:** digite `/plan` antes do pedido quando quiser alinhar um plano passo a passo antes de começar a codar.
