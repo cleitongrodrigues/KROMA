@@ -1,10 +1,14 @@
+using Kroma.Application.Interfaces.Permissoes.Services;
 using Kroma.Application.Interfaces.Planos.Services;
 using Kroma.Application.Interfaces.PerfisAcesso.Services;
 using Kroma.Application.Services.Planos.Services;
 using Kroma.Application.Services.PerfisAcesso;
+using Kroma.Application.Services.Permissoes;
+using Kroma.Domain.Interfaces.Permissoes.Repositories;
 using Kroma.Domain.Interfaces.Planos.Repositories;
 using Kroma.Domain.Interfaces.PerfisAcesso.Repositories;
 using Kroma.Infra.Database.Conexao;
+using Kroma.Infra.Repositories.Permissoes;
 using Kroma.Infra.Repositories.Planos;
 using Kroma.Infra.Repositories.PerfisAcesso;
 using Microsoft.EntityFrameworkCore;
@@ -25,11 +29,15 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 builder.Services.AddHealthChecks()
     .AddDbContextCheck<AppDbContext>("postgres");
 
+// Injeção de dependência para os repositórios
 builder.Services.AddScoped<IPlanoRepository, PlanoRepository>();
-builder.Services.AddScoped<IPlanoService, PlanoService>();
-
 builder.Services.AddScoped<IPerfilAcessoRepository, PerfilAcessoRepository>();
+builder.Services.AddScoped<IPermissaoRepository, PermissaoRepository>();
+
+// Injeção de dependência para os services
+builder.Services.AddScoped<IPlanoService, PlanoService>();
 builder.Services.AddScoped<IPerfilAcessoService, PerfilAcessoService>();
+builder.Services.AddScoped<IPermissaoService, PermissaoService>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
