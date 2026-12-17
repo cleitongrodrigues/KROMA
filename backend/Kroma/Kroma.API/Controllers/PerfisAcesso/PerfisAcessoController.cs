@@ -6,11 +6,11 @@ namespace Kroma.API.Controllers.PerfisAcesso
 {
     [ApiController]
     [Route("api/[controller]")]
-    public class PerfisController : ControllerBase
+    public class PerfisAcessoController : ControllerBase
     {
         private readonly IPerfilAcessoService _perfilAcessoService;
 
-        public PerfisController(IPerfilAcessoService perfilAcessoService)
+        public PerfisAcessoController(IPerfilAcessoService perfilAcessoService)
         {
             _perfilAcessoService = perfilAcessoService;
         }
