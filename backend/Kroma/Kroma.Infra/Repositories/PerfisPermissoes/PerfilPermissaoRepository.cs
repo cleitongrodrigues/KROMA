@@ -15,8 +15,13 @@ namespace Kroma.Infra.Repositories.PerfisPermissoes
         }
         public async Task AdicionarPerfilPermissaoAsync(PerfilPermissao perfilPermissao)
         {
-            _context.PerfisPermissoes.Add(perfilPermissao);
+            await _context.PerfisPermissoes.AddAsync(perfilPermissao);
             await _context.SaveChangesAsync();
+        }
+
+        public async Task<PerfilPermissao?> BuscarPerfilPermissaoAsync(int perfilAcessoId, int permissaoId)
+        {
+            return await _context.PerfisPermissoes.FirstOrDefaultAsync(pp => pp.PerfilAcessoId == perfilAcessoId && pp.PermissaoId == permissaoId);
         }
     }
 }
