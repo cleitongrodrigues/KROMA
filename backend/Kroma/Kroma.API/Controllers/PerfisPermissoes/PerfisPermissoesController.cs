@@ -15,6 +15,13 @@ namespace Kroma.API.Controllers.PerfisPermissoes
             _perfilPermissaoService = perfilPermissaoService;
         }
 
+        [HttpGet]
+        public async Task<IActionResult> BuscarPermissoesPorPerfilAcessoId(int perfilAcessoId)
+        {
+            var permissoes = await _perfilPermissaoService.BuscarPermissoesPorPerfilAcessoIdAsync(perfilAcessoId);
+            return Ok(permissoes);
+        }
+
         [HttpPost]
         public async Task<IActionResult> AdicionarPerfilPermissao(int perfilAcessoId, [FromBody] PerfilPermissaoInputDto dto)
         {
@@ -27,6 +34,20 @@ namespace Kroma.API.Controllers.PerfisPermissoes
             catch (InvalidOperationException ex)
             {
                 return BadRequest(ex.Message);
+            }
+        }
+
+        [HttpDelete("{permissaoId}")]
+        public async Task<IActionResult> ExcluirPerfilPermissao(int perfilAcessoId, int permissaoId)
+        {
+            try
+            {
+                await _perfilPermissaoService.ExcluirPerfilPermissaoAsync(perfilAcessoId, permissaoId);
+                return Ok("Permissão desvinculada do perfil com sucesso.");
+            }
+            catch (InvalidOperationException ex)
+            {
+                return NotFound(ex.Message);
             }
         }
     }
