@@ -16,6 +16,10 @@ using Kroma.Infra.Repositories.Planos;
 using Kroma.Infra.Repositories.PerfisAcesso;
 using Kroma.Infra.Repositories.PerfisPermissoes;
 using Microsoft.EntityFrameworkCore;
+using Kroma.Domain.Interfaces.Empresas.Repositories;
+using Kroma.Infra.Repositories.Empresas;
+using Kroma.Application.Interfaces.Empresas.Services;
+using Kroma.Application.Services.Empresas;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,12 +42,14 @@ builder.Services.AddScoped<IPlanoRepository, PlanoRepository>();
 builder.Services.AddScoped<IPerfilAcessoRepository, PerfilAcessoRepository>();
 builder.Services.AddScoped<IPermissaoRepository, PermissaoRepository>();
 builder.Services.AddScoped<IPerfilPermissaoRepository, PerfilPermissaoRepository>();
+builder.Services.AddScoped<IEmpresaRepository, EmpresaRepository>();
 
 // Injeção de dependência para os services
 builder.Services.AddScoped<IPlanoService, PlanoService>();
 builder.Services.AddScoped<IPerfilAcessoService, PerfilAcessoService>();
 builder.Services.AddScoped<IPermissaoService, PermissaoService>();
 builder.Services.AddScoped<IPerfilPermissaoService, PerfilPermissaoService>();
+builder.Services.AddScoped<IEmpresaService, EmpresaService>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
