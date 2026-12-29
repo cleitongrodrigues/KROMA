@@ -2,11 +2,9 @@
 using Kroma.Domain.Entities.PerfisAcesso;
 using Kroma.Domain.Entities.Permissoes;
 using Kroma.Domain.Entities.Planos;
+using Kroma.Domain.Entities.PerfisPermissoes;
 using Kroma.Domain.Entities.Usuarios;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace Kroma.Infra.Database.Conexao
 {
@@ -34,6 +32,7 @@ namespace Kroma.Infra.Database.Conexao
         public DbSet<Plano> Planos => Set<Plano>();
         public DbSet<PerfilAcesso> PerfisAcesso => Set<PerfilAcesso>();
         public DbSet<Permissao> Permissao => Set<Permissao>();
+        public DbSet<PerfilPermissao> PerfisPermissoes => Set<PerfilPermissao>();
         public DbSet<Empresa> Empresas => Set<Empresa>();
         public DbSet<Usuario> Usuarios => Set<Usuario>();
     }

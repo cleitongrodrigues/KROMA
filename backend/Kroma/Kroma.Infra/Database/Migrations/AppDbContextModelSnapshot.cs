@@ -79,6 +79,23 @@ namespace Kroma.Infra.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Kroma.Domain.Entities.PerfisPermissoes.PerfilPermissao", b =>
+                {
+                    b.Property<int>("PerfilAcessoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ID_PERFIL");
+
+                    b.Property<int>("PermissaoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ID_PERMISSAO");
+
+                    b.HasKey("PerfilAcessoId", "PermissaoId");
+
+                    b.HasIndex("PermissaoId");
+
+                    b.ToTable("PERFIS_PERMISSOES", (string)null);
+                });
+
             modelBuilder.Entity("Kroma.Domain.Entities.Permissoes.Permissao", b =>
                 {
                     b.Property<int>("Id")
@@ -167,6 +184,21 @@ namespace Kroma.Infra.Database.Migrations
                         {
                             t.HasCheckConstraint("CK_PLANOS_SN_Ativo", "\"SN_Ativo\" IN ('S', 'N')");
                         });
+                });
+
+            modelBuilder.Entity("Kroma.Domain.Entities.PerfisPermissoes.PerfilPermissao", b =>
+                {
+                    b.HasOne("Kroma.Domain.Entities.PerfisAcesso.PerfilAcesso", null)
+                        .WithMany()
+                        .HasForeignKey("PerfilAcessoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Kroma.Domain.Entities.Permissoes.Permissao", null)
+                        .WithMany()
+                        .HasForeignKey("PermissaoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
