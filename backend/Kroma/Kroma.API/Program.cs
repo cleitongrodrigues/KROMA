@@ -20,6 +20,10 @@ using Kroma.Domain.Interfaces.Empresas.Repositories;
 using Kroma.Infra.Repositories.Empresas;
 using Kroma.Application.Interfaces.Empresas.Services;
 using Kroma.Application.Services.Empresas;
+using Kroma.Domain.Interfaces.Usuarios.Repositories;
+using Kroma.Infra.Repositories.Usuarios;
+using Kroma.Application.Interfaces.Usuario.Services;
+using Kroma.Application.Services.Usuarios;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -43,6 +47,7 @@ builder.Services.AddScoped<IPerfilAcessoRepository, PerfilAcessoRepository>();
 builder.Services.AddScoped<IPermissaoRepository, PermissaoRepository>();
 builder.Services.AddScoped<IPerfilPermissaoRepository, PerfilPermissaoRepository>();
 builder.Services.AddScoped<IEmpresaRepository, EmpresaRepository>();
+builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 
 // Injeção de dependência para os services
 builder.Services.AddScoped<IPlanoService, PlanoService>();
@@ -50,6 +55,7 @@ builder.Services.AddScoped<IPerfilAcessoService, PerfilAcessoService>();
 builder.Services.AddScoped<IPermissaoService, PermissaoService>();
 builder.Services.AddScoped<IPerfilPermissaoService, PerfilPermissaoService>();
 builder.Services.AddScoped<IEmpresaService, EmpresaService>();
+builder.Services.AddScoped<IUsuarioService, UsuarioService>();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
