@@ -238,6 +238,52 @@ namespace Kroma.Infra.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Kroma.Domain.Entities.RefreshTokens.RefreshToken", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("DataAlteracao")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("DataExpiracao")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SnRevogado")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(1)
+                        .HasColumnType("char(1)")
+                        .HasDefaultValue("N")
+                        .HasColumnName("SN_Revogado");
+
+                    b.Property<string>("TokenHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("UsuarioId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ID_Usuario");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique();
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("REFRESH_TOKENS", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_REFRESH_TOKENS_SN_Revogado", "\"SN_Revogado\" IN ('S', 'N')");
+                        });
+                });
+
             modelBuilder.Entity("Kroma.Domain.Entities.Usuarios.Usuario", b =>
                 {
                     b.Property<int>("Id")
@@ -350,6 +396,17 @@ namespace Kroma.Infra.Database.Migrations
                         .HasForeignKey("PermissaoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Kroma.Domain.Entities.RefreshTokens.RefreshToken", b =>
+                {
+                    b.HasOne("Kroma.Domain.Entities.Usuarios.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Usuario");
                 });
 
             modelBuilder.Entity("Kroma.Domain.Entities.Usuarios.Usuario", b =>

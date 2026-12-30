@@ -1,8 +1,9 @@
-﻿using Kroma.Domain.Entities.Empresas;
+using Kroma.Domain.Entities.Empresas;
 using Kroma.Domain.Entities.PerfisAcesso;
 using Kroma.Domain.Entities.Permissoes;
 using Kroma.Domain.Entities.Planos;
 using Kroma.Domain.Entities.PerfisPermissoes;
+using Kroma.Domain.Entities.RefreshTokens;
 using Kroma.Domain.Entities.Usuarios;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,5 +36,6 @@ namespace Kroma.Infra.Database.Conexao
         public DbSet<PerfilPermissao> PerfisPermissoes => Set<PerfilPermissao>();
         public DbSet<Empresa> Empresas => Set<Empresa>();
         public DbSet<Usuario> Usuarios => Set<Usuario>();
+        public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     }
 }
