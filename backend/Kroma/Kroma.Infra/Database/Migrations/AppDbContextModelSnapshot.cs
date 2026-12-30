@@ -22,6 +22,58 @@ namespace Kroma.Infra.Database.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Kroma.Domain.Entities.Empresas.Empresa", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CodigoStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("DataAlteracao")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DataFimTeste")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DataVencimento")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("NomeEmpresa")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<int>("PlanoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ID_Plano");
+
+                    b.Property<string>("SnAtivo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(1)
+                        .HasColumnType("char(1)")
+                        .HasDefaultValue("S")
+                        .HasColumnName("SN_Ativo");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlanoId");
+
+                    b.ToTable("EMPRESAS", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_EMPRESAS_SN_Ativo", "\"SN_Ativo\" IN ('S', 'N')");
+                        });
+                });
+
             modelBuilder.Entity("Kroma.Domain.Entities.PerfisAcesso.PerfilAcesso", b =>
                 {
                     b.Property<int>("Id")
@@ -186,6 +238,105 @@ namespace Kroma.Infra.Database.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Kroma.Domain.Entities.Usuarios.Usuario", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CodigoGithubId")
+                        .HasColumnType("text")
+                        .HasColumnName("ID_CodigoGithub");
+
+                    b.Property<string>("CodigoIniciais")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
+                    b.Property<DateTime?>("DataAlteracao")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<int>("EmpresaId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ID_Empresa");
+
+                    b.Property<string>("NomeCargo")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("NomeGithub")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("NomeUsuario")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<int>("PerfilAcessoId")
+                        .HasColumnType("integer")
+                        .HasColumnName("ID_PerfilAcesso");
+
+                    b.Property<string>("SenhaHash")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<string>("SnAtivo")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(1)
+                        .HasColumnType("char(1)")
+                        .HasDefaultValue("S")
+                        .HasColumnName("SN_Ativo");
+
+                    b.Property<string>("TokenGithub")
+                        .HasColumnType("text");
+
+                    b.Property<string>("UrlFoto")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CodigoGithubId")
+                        .IsUnique();
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("EmpresaId");
+
+                    b.HasIndex("PerfilAcessoId");
+
+                    b.ToTable("USUARIOS", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_USUARIOS_SN_Ativo", "\"SN_Ativo\" IN ('S', 'N')");
+                        });
+                });
+
+            modelBuilder.Entity("Kroma.Domain.Entities.Empresas.Empresa", b =>
+                {
+                    b.HasOne("Kroma.Domain.Entities.Planos.Plano", "Plano")
+                        .WithMany()
+                        .HasForeignKey("PlanoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Plano");
+                });
+
             modelBuilder.Entity("Kroma.Domain.Entities.PerfisPermissoes.PerfilPermissao", b =>
                 {
                     b.HasOne("Kroma.Domain.Entities.PerfisAcesso.PerfilAcesso", null)
@@ -199,6 +350,25 @@ namespace Kroma.Infra.Database.Migrations
                         .HasForeignKey("PermissaoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Kroma.Domain.Entities.Usuarios.Usuario", b =>
+                {
+                    b.HasOne("Kroma.Domain.Entities.Empresas.Empresa", "Empresa")
+                        .WithMany()
+                        .HasForeignKey("EmpresaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Kroma.Domain.Entities.PerfisAcesso.PerfilAcesso", "PerfilAcesso")
+                        .WithMany()
+                        .HasForeignKey("PerfilAcessoId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Empresa");
+
+                    b.Navigation("PerfilAcesso");
                 });
 #pragma warning restore 612, 618
         }
