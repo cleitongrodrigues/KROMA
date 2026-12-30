@@ -1,4 +1,4 @@
-﻿using Kroma.Domain.Entities.Base;
+using Kroma.Domain.Entities.Base;
 using Kroma.Domain.Entities.Planos;
 using Kroma.Domain.Enums.Empresas;
 using System;
@@ -20,8 +20,8 @@ namespace Kroma.Domain.Entities.Empresas
         public Empresa(string     nomeEmpresa, 
                        int        planoId, 
                        StatusEnum codigoStatus, 
-                       DateTime   dataFimTeste, 
-                       DateTime   dataVencimento, 
+                       DateTime?  dataFimTeste, 
+                       DateTime?  dataVencimento, 
                        bool       snAtivo)
         {
             NomeEmpresa    = nomeEmpresa;
@@ -37,8 +37,8 @@ namespace Kroma.Domain.Entities.Empresas
         public void AtualizarEmpresa(string     nomeEmpresa,
                                      int        planoId,
                                      StatusEnum codigoStatus,
-                                     DateTime   dataFimTeste,
-                                     DateTime   dataVencimento,
+                                     DateTime?  dataFimTeste,
+                                     DateTime?  dataVencimento,
                                      bool       snAtivo)
         {
             NomeEmpresa    = nomeEmpresa;
